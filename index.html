@@ -2780,12 +2780,16 @@ function queuePics(c) {
   if (!M.poiGrid) { M.poiGrid = new Map(); for (const p of M.pois) { const k = Math.floor(p.X / 2) + ',' + Math.floor(p.Y / 2); let a = M.poiGrid.get(k); if (!a) M.poiGrid.set(k, a = []); a.push(p); } }
   if (GL.on && M.s < 60) return; // издалека картинки мест крошечные — перерисовывать их поверх людей незачем
   const dyn = GL.on ? DQ.a.filter(e => e[2] !== undefined) : []; if (GL.on && !dyn.length) return;
+  const cands = [];
   const list = []; for (let cx = Math.floor((bb[0] - ex) / 2); cx <= Math.floor((bb[2] + ex) / 2); cx++) for (let cy = Math.floor((bb[1] - ex) / 2); cy <= Math.floor((bb[3] + ex) / 2); cy++) { const a = M.poiGrid.get(cx + ',' + cy); if (a) for (const p of a) list.push(p); }
   for (const p of list) { if (p.X < bb[0] - ex || p.X > bb[2] + ex || p.Y < bb[1] - ex || p.Y > bb[3] + ex) continue; if (!poiVisible(p)) continue; const o = picOf(p); if (!o.img || !o.km) continue;
     const lw = o.km * M.s; if (lw < 1.5) continue; const lh = lw * o.img._h / o.img._w;
     const sh = lmShift({ p, km: o.km }); if (sh === 'wait') continue; const X = sx2(p.X + (sh ? sh[0] : 0), p.Y + (sh ? sh[1] : 0)), Y = sy2(p.X + (sh ? sh[0] : 0), p.Y + (sh ? sh[1] : 0)); if (X < -lw || X > W + lw || Y < -40 || Y > H + lh + 40) continue; const im = o.img;
-    if (GL.on) { let front = false; for (const e of dyn) { if (e[0] >= Y) continue; const ew = (e[3] || 20) / 2, eh = e[4] || 20; if (e[2] + ew < X - lw / 2 || e[2] - ew > X + lw / 2 || e[0] < Y - lh || e[0] - eh > Y) continue; front = true; break; } if (!front) continue; }
-    DQ.add(Y, () => Art.drawSprite(c, im, X - lw / 2, Y - lh, lw, lh), GL.on ? undefined : X, lw * .8, lh); } }
+    if (GL.on) { let front = false; for (const e of dyn) { if (e[0] >= Y) continue; const ew = (e[3] || 20) / 2, eh = e[4] || 20; if (e[2] + ew < X - lw / 2 || e[2] - ew > X + lw / 2 || e[0] < Y - lh || e[0] - eh > Y) continue; front = true; break; } cands.push({ X, Y, lw, lh, im, sel: front }); continue; }
+    DQ.add(Y, () => Art.drawSprite(c, im, X - lw / 2, Y - lh, lw, lh), X, lw * .8, lh); }
+  // картинка, перерисованная поверх человека, не должна закрыть то, что стоит перед ней самой: по цепочке добираем все картинки южнее, которые её перекрывают
+  if (GL.on) { const q = cands.filter(o => o.sel); for (let i = 0; i < q.length && q.length < 400; i++) { const S = q[i]; for (const C of cands) { if (C.sel || C.Y <= S.Y || C.Y - C.lh >= S.Y || Math.abs(C.X - S.X) >= (C.lw + S.lw) * .5) continue; C.sel = true; q.push(C); } }
+    for (const o of q) DQ.add(o.Y, () => Art.drawSprite(c, o.im, o.X - o.lw / 2, o.Y - o.lh, o.lw, o.lh), o.X, o.lw * .8, o.lh); } }
 function drawOverlay(c, now) {
   const M = Map2D; const L = layLevel(); const lay = layoutFor(L); const k = M.s / scaleOf(L);
   M.hitList = []; const vis = []; const W = M.W, H = M.H;
@@ -3815,7 +3819,9 @@ World.draw = function (c, now) {
       if (b.dead) continue; a = b.road.a;
       const x1 = a[b.si * 2], y1 = a[b.si * 2 + 1], x2 = a[b.si * 2 + 2], y2 = a[b.si * 2 + 3]; const sl = Math.hypot(x2 - x1, y2 - y1) || 1e-4;
       const lane = roadWpx(b.road.k || 3, s) / s * .25, ux = (x2 - x1) / sl * b.dir, uy = (y2 - y1) / sl * b.dir; // левая полоса по ходу движения
-      const x = x1 + (x2 - x1) * b.f + uy * lane, y = y1 + (y2 - y1) * b.f - ux * lane; b._x = x; b._y = y; b._ux = ux; b._uy = uy;
+      // смещение на свою полосу поворачивается плавно: на изгибе дороги машину не дёргает вбок
+      if (b._sx === undefined) { b._sx = ux; b._sy = uy; } else { const kf = Math.min(1, dt * 7); b._sx += (ux - b._sx) * kf; b._sy += (uy - b._sy) * kf; } const sn = Math.hypot(b._sx, b._sy) || 1;
+      const x = x1 + (x2 - x1) * b.f + b._sy / sn * lane, y = y1 + (y2 - y1) * b.f - b._sx / sn * lane; b._x = x; b._y = y; b._ux = ux; b._uy = uy;
       const X = sx2(x, y), Y = sy2(x, y); if (!onScreen(X, Y, 30)) continue;
       const ddx = (sx2(x2, y2) - sx2(x1, y1)) * b.dir, ddy = (sy2(x2, y2) - sy2(x1, y1)) * b.dir; if (Math.abs(ddx) > .5) b.face = ddx >= 0 ? 1 : -1; const dir = b.face || 1;
       const ax = Math.abs(ddx), ay = Math.abs(ddy); if (!b.view) b.view = 'side';
