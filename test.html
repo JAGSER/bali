@@ -3233,6 +3233,8 @@ function glInit() {
     GL.world = new PIXI.Container(); app.stage.addChild(GL.world);
     for (const n of ['halo', 'land', 'jungle', 'terr', 'lakes', 'roadsLo', 'roadsHiO', 'roadsHiF', 'traffic', 'decor', 'volc']) { const c = new PIXI.Container(); GL.L[n] = c; GL.world.addChild(c); }
     GL.L.decor.sortableChildren = true;
+    // видеокарты нет (отрисовка силами процессора): фоновый «прогрев» кусков карты там стоит по полсекунды на кусок и подвешивает страницу, поэтому его не делаем
+    try { const gl = app.renderer.gl, di = gl.getExtension('WEBGL_debug_renderer_info'), rn = di ? String(gl.getParameter(di.UNMASKED_RENDERER_WEBGL)) : ''; GL.soft = /swiftshader|llvmpipe|software|basic render|softpipe/i.test(rn); GL.rn = rn; } catch (e) { GL.soft = false; }
     GL.on = true; GL.build(); return true;
   } catch (e) { console.warn('WebGL недоступен, обычный режим', e); GL.on = false; const cv = document.getElementById('glmap'); if (cv) cv.remove(); return false; }
 }
@@ -3462,7 +3464,7 @@ GLS.chunk = function (key) { let m = GLS.ch.get(key); if (m !== undefined) retur
 GLS.prebuild = function () { const keys = [...GLS.keys].filter(k => !GLS.ch.has(k)); const R = GL.app.renderer; GLB.rt = GLB.rt || PIXI.RenderTexture.create({ width: 4, height: 4 });
   // сначала ближние к экрану
   const M = Map2D; keys.sort((a, b) => { const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number); return Math.hypot(bx * 4 + 2 - M.cx, by * 4 + 2 - M.cy) - Math.hypot(ax * 4 + 2 - M.cx, ay * 4 + 2 - M.cy); });
-  const step = () => { const t0 = performance.now(); while (keys.length && performance.now() - t0 < 9) { const m = GLS.chunk(keys.pop()); if (!m) continue; const v = m.visible; m.visible = true; try { R.render(m, { renderTexture: GLS.rtt || GLB.rt, clear: false, skipUpdateTransform: false }); } catch (e) {} m.visible = v; } if (keys.length) glIdle(step, 60); else { GLS.all = 1; GLB.all = 1; GL.lastCam = ''; } };
+  const step = () => { const t0 = performance.now(), lim = GL.soft ? 30 : 9; while (keys.length && performance.now() - t0 < lim) { const m = GLS.chunk(keys.pop()); if (!m) continue; if (GL.soft) continue; const v = m.visible; m.visible = true; try { R.render(m, { renderTexture: GLS.rtt || GLB.rt, clear: false, skipUpdateTransform: false }); } catch (e) {} m.visible = v; } if (keys.length) glIdle(step, 60); else { GLS.all = 1; GLB.all = 1; GL.lastCam = ''; } };
   glIdle(step, 60); };
 // деревья не стоят на видимых дорогах — пересчёт после остановки карты, понемногу
 GLS.vis = function (m, s, lv, budget) { if (s < DECOR_DYN_S) { if (!m._all1) { m._V.fill(1); m._vb.update(); m._all1 = true; m._vk = ''; } return true; }
@@ -3471,13 +3473,15 @@ GLS.vis = function (m, s, lv, budget) { if (s < DECOR_DYN_S) { if (!m._all1) { m
   m._vb.update(); m._vk = key; m._all1 = false; return true; };
 // последний этап: подробная карта плавно проявляется поверх общей (FINE_S … FINE_S·1.6), дома — только перед ним
 const FINE_X = 1.6; GLS.t = s => Math.max(0, Math.min(1, (s - FINE_S) / (FINE_S * (FINE_X - 1))));
+// без видеокарты каждый перерисованный кадр карты стоит около полсекунды: недостающие куски строит фоновая подготовка, а карта перерисовывается не каждый кадр, а раз в 2 с
+GLS.later = function () { if (!GLS._lt) GLS._lt = setTimeout(() => { GLS._lt = 0; GL.dirty = true; }, 2000); };
 GLS.update = function (bb) { const M = Map2D, s = M.s, t = GLS.t(s), on = t < 1; GLS.layer.visible = on; if (!on) return;
   if (GLS.step !== Night.step) { GLS.redraw = false; if (GLS.pendImgs) GLS.pendImgs.length = 0; GLS.draw(); } else if (GLS.redraw && !GLS._tm) { GLS.redraw = false; GLS.addDraw(); }
   const u = GLS.sh.uniforms; u.uScale = s; u.uMin = s < 4 ? 5 : s < 8 ? 6.5 : 8; u.uDens = glDens(s); u.uBA = s >= GLB.minS ? Math.min(1, (s - GLB.minS) / (FINE_S - GLB.minS)) : 0; u.uTA = 1 - t; u.uAl = 1;
   for (const m of GLS.layer.children) m.visible = false;
   const C = GLS.C, lv = levelOf(s), budget = performance.now() + 4; let made = 0;
   for (let cx = Math.floor((bb[0] - .3) / C); cx <= Math.floor((bb[2] + .3) / C); cx++) for (let cy = Math.floor((bb[1] - .3) / C); cy <= Math.floor((bb[3] + .5) / C); cy++) { const key = cx + ',' + cy; if (!GLS.keys.has(key)) continue;
-    let m = GLS.ch.get(key); if (m === undefined) { if (made++ > 2) { GL.pend = true; continue; } m = GLS.chunk(key); } if (!m) continue; m.visible = true;
+    let m = GLS.ch.get(key); if (m === undefined) { if (GL.soft && !GLS.all) { GLS.later(); continue; } if (made++ > 2) { GL.pend = true; continue; } m = GLS.chunk(key); } if (!m) continue; m.visible = true;
     if (!GLS.vis(m, s, lv, budget)) GL.pend = true; } };
 // ===== Подробный план: куски 1 км — деревья (органичный генератор) и дома одной сеткой, каждый кусок проявляется плавно =====
 const GLF = { ch: new Map(), layer: null, max: 140 };
