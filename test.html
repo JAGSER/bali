@@ -2313,6 +2313,26 @@ function roadDist(x, y, maxd) {
     for (let q = 0; q < a.length; q += 5) { const x1 = a[q], y1 = a[q + 1], dx = a[q + 2] - x1, dy = a[q + 3] - y1; const L2 = dx * dx + dy * dy || 1e-12; let t = ((x - x1) * dx + (y - y1) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = Math.hypot(x - x1 - dx * t, y - y1 - dy * t); if (d < best) best = d; } }
   return best;
 }
+// небольшие места без своей картинки (кафе, магазины, варунги) получают здание на ближайшем свободном пятачке у своей точки:
+// не на дороге, не в воде, не на чужом здании. Не нашлось места в 40 м — остаётся значок
+const Fit = { done: new Set(), pg: null, R: .04 };
+Fit.free = function (x, y, km) { const r = bodyRect(x, y, km), mx = (r[0] + r[2]) / 2, my = (r[1] + r[3]) / 2;
+  for (const [px, py] of [[mx, my], [r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]], [mx, r[1]], [mx, r[3]], [r[0], my], [r[2], my]]) if (!isLandF(px, py) || !roadClear(px, py, 1500, .0035)) return false;
+  if (waterDist(x, y - km * .2, .06) < km * .5) return false;
+  let ok = true; Place.footNear(r[0] - .01, r[1] - .01, r[2] + .01, r[3] + .01, f => { if (ok && r[0] < f.r[2] + .004 && r[2] > f.r[0] - .004 && r[1] < f.r[3] + .004 && r[3] > f.r[1] - .004) ok = false; }); if (!ok) return false;
+  GLB.near(r[0] - .06, r[1] - .02, r[2] + .06, r[3] + .1, i => { if (!ok || (GLB.off && GLB.off[i])) return; const q = bodyRect(GLB.x[i], GLB.y[i], GLB.km(i)); if (q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1]) ok = false; }); return ok; };
+Fit.cell = function (gx, gy) { const key = gx + ',' + gy; if (Fit.done.has(key) || !Map2D.pois || !Place.foot) return; Fit.done.add(key); const C = FINE.cell;
+  if (!Fit.pg) { Fit.pg = new Map(); for (const p of Map2D.pois) { const k = Math.floor(p.X / C) + ',' + Math.floor(p.Y / C); let a = Fit.pg.get(k); if (!a) Fit.pg.set(k, a = []); a.push(p); } }
+  const a = Fit.pg.get(key); if (!a) return; let n = 0; const cand = a.filter(p => { if (p._ad) return false; const o = picOf(p); return !o.img && !o.pending; }).sort((p, q) => p.r - q.r);
+  for (const p of cand) { let art = Art.building(p); let fb = null;
+    if (!art && (p.c === 'shop' || p.c === 'service' || p.c === 'mini')) { const h = [...p.id].reduce((v, ch) => v * 31 + ch.charCodeAt(0) | 0, 7); fb = art = Art.pickFrom('bld_shophouse', h) || null; }
+    if (!art) continue; const km = Math.min(fb ? .04 : artKm(art, .05), p.r <= 4 ? .046 : .036); let hit = null;
+    for (let r = 0; r <= Fit.R + 1e-6 && !hit; r += .006) { const na = r ? 10 : 1; for (let q = 0; q < na; q++) { const an = q / na * 6.283 + .4; const ou = Math.cos(an) * r, ov = Math.sin(an) * r + km * .25; if (Fit.free(p.X + ou, p.Y + ov, km)) { hit = [ou, ov]; break; } } }
+    if (!hit) continue; if (fb) { p._b = fb; p._bg = 'bld_shophouse'; } p._ad = hit; p._fk = km; p._pic = null; n++;
+    const x = p.X + hit[0], y = p.Y + hit[1], f = { p, x, y, w: km, r: bodyRect(x, y, km) }; const g = Place.foot;
+    for (let i = Math.floor(f.r[0] * 10); i <= Math.floor(f.r[2] * 10); i++) for (let j = Math.floor(f.r[1] * 10); j <= Math.floor(f.r[3] * 10); j++) { const k = i * 100000 + j; let b = g.get(k); if (!b) g.set(k, b = []); b.push(f); }
+    if (typeof GLP !== 'undefined') { const c = GLP.ch.get(Math.floor(p.X / 2) + ',' + Math.floor(p.Y / 2)); if (c) c._pt = 0; } }
+  if (n) { Layout.soon(); Map2D.dirty = true; } };
 // ===== Подробный декор вблизи: дома и деревья фиксированного размера, не на дорогах =====
 const FINE_N = { city: [14, 5], beachtown: [9, 9], resort: [7, 12], town: [8, 10], village: [4, 13], rice: [1, 6], jungle: [0, 20], highland: [1, 10], mount: [0, 5], dry: [2, 6], coast: [1, 8] };
 const FINE = { cell: .25, cache: new Map(), empty: [] };
@@ -2708,16 +2728,17 @@ const laySort = (a, b) => a.r - b.r || (b.d ? 1 : 0) - (a.d ? 1 : 0);
 function layPlace(st, p, first) {
   const sL = st.sL, gap = st.gap; const U = vu(p.X, p.Y) * sL, V = vv(p.X, p.Y) * sL;
   const po = Art.loaded ? picOf(p) : null; const uniq = sL > 1.8 && po && po.img && po.img === Art.landmark(p) ? po.img : null; const pc = !uniq && sL > 3.5 && po && po.pc ? po.img : null; const lm = uniq || pc || (sL > 3.5 && po && po.img && !po.img._g ? po.img : null); const art = !lm && sL > 60 && po && po.img && po.img._g ? po.img : null;
-  const dot = p.r >= 5 && sL < 1500; const size = UIK * (p.r === 1 ? (sL < 5 ? 24 : 30) : p.r === 2 ? 26 : p.r === 3 ? 22 : dot ? 9 : 19);
+  const dot = p.r >= 5 && sL < 700; const size = UIK * (p.r === 1 ? (sL < 5 ? 24 : 30) : p.r === 2 ? 26 : p.r === 3 ? 22 : dot ? 9 : p.r >= 5 ? 16 : 19);
   // размер картинки — в километрах на местности: масштабируется вместе с картой; слишком мелкую не рисуем (остаётся метка)
   const lmKm = (uniq || pc || lm || art) ? po.km : 0; let lmw = Math.min(700, lmKm * sL);
   if (lmw < 18) lmw = 0; const lmImg = lmw ? (lm || art) : null; const pcOn = !!(pc && lmw);
   const lmh = lmw ? lmw * lmImg._h / lmImg._w : 0;
   const r = first ? [U - lmw * .3, V - lmh * .55, U + lmw * .3, V + 2] : [U - Math.max(size, lmw) / 2 - gap, V - lmh - size - gap, U + Math.max(size, lmw) / 2 + gap, V + gap];
-  if (!st.free(r)) return null; st.add(r);
-  let label = null; const wantLabel = (p.r === 1 && sL > 4.5) || (p.r === 2 && sL > 9) || (p.r === 3 && sL > 30) || sL > 110;
+  if (!st.free(r)) return null;
+  let label = null; const wantLabel = (p.r === 1 && sL > 4.5) || (p.r === 2 && sL > 9) || (p.r === 3 && sL > 30) || (p.r === 4 && sL > 110) || (sL > 500 && !/^Pelinggih/i.test(p.n)); // домашние алтари с одинаковым названием не подписываем
   if (wantLabel) { const nm = (p.nr && p.r <= 2 ? p.nr : p.n); const t = nm.length > 24 ? nm.slice(0, 23) + '…' : nm; const f = (p.r <= 2 ? '900 ' + 12.5 * UIK : '800 ' + 11.5 * UIK) + 'px Nunito, sans-serif'; const tw = layTextW(f, t);
-    const lr = [U - tw / 2 - 3, V + 2, U + tw / 2 + 3, V + 4 + 15 * UIK]; if (st.free(lr)) { st.add(lr); label = { t, f }; } }
+    const lr = [U - tw / 2 - 3, V + 2, U + tw / 2 + 3, V + 4 + 15 * UIK]; if (st.free(lr)) { st.add(lr); label = { t, f }; } } // подпись проверяется до своего же значка: раньше значок занимал её место и названия не показывались вовсе
+  st.add(r);
   return { p, km: lmKm, lm: lmImg, lmw, lmh, size, label, pc: pcOn, dot, nopin: !!lmImg && sL < 2500 }; }
 // районы и подписи вулканов
 function layDistricts(st) { const sL = st.sL, out = st.out;
@@ -2775,7 +2796,7 @@ function layoutTiled(L, key, sL) {
 // ===== Динамический слой: значки, районы, события =====
 // большая картинка места не должна стоять на дороге или в воде: ищем ближайшее свободное место (в пикселях уровня L), значок остаётся на месте точкой
 const PSH_ON = !!(window.PSH && Object.keys(window.PSH).length);
-function lmShift(it) { if (PSH_ON) { const v = window.PSH[it.p.id]; return v && !v[2] ? v : null; } // сдвиги рассчитаны заранее по всем дорогам
+function lmShift(it) { if (it.p._ad) return it.p._ad; if (PSH_ON) { const v = window.PSH[it.p.id]; return v && !v[2] ? v : null; } // сдвиги рассчитаны заранее по всем дорогам
   // сдвиг считается один раз в километрах (по размеру картинки на местности) — не зависит от приближения и не скачет
   const p = it.p, km = it.km || .1; if (p._shKm === km && p._shOk) return p._sh;
   const now = performance.now(); if (p._shKm === km && now - (p._shT || 0) < 600) return 'wait'; p._shT = now;
@@ -2796,11 +2817,11 @@ function drawTxt(c, t, font, fill, stroke, lw, X, Y) { const o = txtSpr(t, font,
 // картинки мест стоят в общей очереди глубины: ближние деревья, люди и машины их перекрывают, а они — дальние
 // картинка места и её размер на местности (км) — постоянные, не зависят от приближения и раскладки меток
 function picOf(p) { if (!Art.loaded) return { img: null, km: 0, pending: true, t: 0 }; let c = p._pic; if (c && c.pending && !picCardPending(p.id)) c = null; if (c && (c.img || performance.now() - c.t < 3000)) return c; const uniq = Art.landmark(p);
-  if (!uniq && picCardPending(p.id)) { picCard(p.id); return p._pic = { img: null, km: 0, pending: true, t: performance.now() }; } const pc = !uniq ? picCard(p.id) : null; const lm = uniq || pc || landmarkSprite(p); const art = !lm && p.r <= 4 ? Art.building(p) : null;
+  if (!uniq && picCardPending(p.id)) { picCard(p.id); return p._pic = { img: null, km: 0, pending: true, t: performance.now() }; } const pc = !uniq ? picCard(p.id) : null; const lm = uniq || pc || landmarkSprite(p); const art = !lm && (p.r <= 4 || p._ad) ? Art.building(p) : null;
   let img = lm || art; let km = uniq ? (ART_W[uniq._name] || (p.r <= 1 ? .3 : .22)) : pc ? .14 : lm === SPR.umbrella ? .02 : lm ? .11 : art ? artKm(art, .05) : 0;
   const key = !img ? '' : uniq ? (uniq._name || 'lm') : pc ? 'card' : art ? 'poi:' + (p._bg || art._g || 'bld') : 'sym:' + (img._name || 'x');
   const o = window.SZK && key ? SZK[key] : 0; if (o) km = key.startsWith('poi:') ? km * o / (GROUP_W[key.slice(4)] || .05) : o; // правка из редактора: для вида — во сколько раз, для одной картинки — размер
-  const sh = img && PSH_ON ? window.PSH[p.id] : null; if (sh && sh[2] === 1 && !(img && img._own)) img = null; // картинке не нашлось места без наложений — остаётся только значок
+  if (p._fk && art && img === art) km = p._fk; const sh = img && PSH_ON ? window.PSH[p.id] : null; if (sh && sh[2] === 1 && !(img && img._own) && !p._ad) img = null; // картинке не нашлось места без наложений — остаётся только значок
   return p._pic = { img, km, pc: !!pc, key, t: performance.now() }; }
 // картинки мест стоят в общей очереди глубины: ближние деревья, люди и машины их перекрывают, а они — дальние
 function queuePics(c) {
@@ -3130,6 +3151,7 @@ Place.fineCell = function (gx, gy) {
   const key = gx + ',' + gy; let a = Place.cells.get(key); if (a) return a;
   const C = FINE.cell, x0 = gx * C, y0 = gy * C;
   if (!HiR.ready(x0 - .06, y0 - .06, x0 + C + .06, y0 + C + .06) || !GLB.ready || !Art.loaded) return Place.EMPTY;
+  Fit.cell(gx, gy); // сначала здания мест этой клетки, потом деревья вокруг них
   a = [];
   if (isLand(x0 + C / 2, y0 + C / 2) || isLand(x0, y0) || isLand(x0 + C, y0 + C) || isLand(x0 + C, y0) || isLand(x0, y0 + C)) {
     const N = 25, S = C / N, Mk = new Uint8Array(N * N); // 1 вода, 2 дорога, 4 дом/картинка, 8 ствол дерева
@@ -3391,7 +3413,17 @@ GLB.obj = i => ({ x: GLB.x[i], y: GLB.y[i], k: GLB.kind(i), v: GLB.v[i], fine: 1
 GLB.markOff = function () { if (!GLB.ready || !Art.loaded) return; const off = GLB.off || (GLB.off = new Uint8Array(GLB.n)); off.fill(0); Place.foot = null; Place.buildFoot();
   for (const L of Map2D.lakes) GLB.near(L.bb[0] - .06, L.bb[1] - .06, L.bb[2] + .06, L.bb[3] + .1, (i, x, y) => { const km = GLB.km(i); if (waterDist(x, y - km * .2, .08) < km * .45) off[i] = 1; }); // дома не стоят в воде и на самом берегу
   for (const g of Place.foot.values()) for (const f of g) { if (f._done) continue; f._done = 1; GLB.near(f.r[0] - .06, f.r[1] - .02, f.r[2] + .06, f.r[3] + .1, i => { const r = bodyRect(GLB.x[i], GLB.y[i], GLB.km(i)); if (r[0] < f.r[2] && r[2] > f.r[0] && r[1] < f.r[3] && r[3] > f.r[1]) off[i] = 1; }); }
-  for (const g of Place.foot.values()) for (const f of g) f._done = 0; };
+  for (const g of Place.foot.values()) for (const f of g) f._done = 0;
+  if (GLB.adopt(off)) { Place.foot = null; Place.buildFoot(); for (const g of Place.foot.values()) for (const f of g) { if (f._done) continue; f._done = 1; GLB.near(f.r[0] - .06, f.r[1] - .02, f.r[2] + .06, f.r[3] + .1, i => { const r = bodyRect(GLB.x[i], GLB.y[i], GLB.km(i)); if (r[0] < f.r[2] && r[2] > f.r[0] && r[1] < f.r[3] && r[3] > f.r[1]) off[i] = 1; }); } for (const g of Place.foot.values()) for (const f of g) f._done = 0;
+    Layout.clear(); if (typeof GLP !== 'undefined') { for (const c of GLP.ch.values()) c._pt = 0; GLP._pb = 0; } } };
+// безымянный дом рядом с местом без своей картинки становится зданием этого места: у дома появляется название, у места — картинка
+GLB.adopt = function (off) { const M = Map2D; if (!M.pois) return 0; let n = 0;
+  if (!GLB.adL) { GLB.adL = []; const own = new Uint8Array(GLB.n), R = .045; const cand = [];
+    for (const p of M.pois) { if (p._ad) continue; const o = picOf(p); if (o.img || o.pending || !Art.building(p)) continue; cand.push(p); }
+    cand.sort((a, b) => a.r - b.r);
+    for (const p of cand) { let bi = -1, bd = R * R; GLB.near(p.X - R, p.Y - R, p.X + R, p.Y + R, (i, x, y) => { if (off[i] || own[i]) return; const d = (x - p.X) * (x - p.X) + (y - p.Y) * (y - p.Y); if (d < bd) { bd = d; bi = i; } });
+      if (bi < 0) continue; own[bi] = 1; p._ad = [GLB.x[bi] - p.X, GLB.y[bi] - p.Y]; p._adI = bi; p._pic = null; GLB.adL.push(p); n++; } }
+  for (const p of GLB.adL) off[p._adI] = 1; return n; };
 GLB.update = function () { if (!GLB.ready) GLB.load(); };
 
 // ===== Картинки мест на видеокарте: постоянное место и настоящий размер =====
@@ -3566,7 +3598,7 @@ SZ.store = () => { try { localStorage.setItem('bali_sizes', JSON.stringify(SZ.o)
 SZ.save = SZ.store;
 // пересобрать всё, что зависит от размеров и выбора картинок
 SZ.apply = function () { const M = Map2D; for (const p of M.pois || []) { p._pic = null; p._lm = undefined; p._b = undefined; }
-  Place.foot = null; Place.cells.clear();
+  Place.foot = null; Place.cells.clear(); Fit.done.clear();
   if (typeof GLS !== 'undefined' && GLS.ok) { GLB.markOff(); GLS.layer.removeChildren().forEach(m => m.destroy()); GLS.ch.clear(); for (const k of [...M.dgrid.keys()]) M.dgrid.delete(k); GLS.all = 0; GLS.prebuild(); }
   if (typeof GLF !== 'undefined' && GLF.layer) { for (const m of GLF.ch.values()) if (m) { GLF.layer.removeChild(m); m.destroy(); } GLF.ch.clear(); }
   if (typeof Layout !== 'undefined') Layout.clear(); if (GL.on) GL.build(); M.dirty = true; GL.lastCam = ''; SZ._keys = ''; };
