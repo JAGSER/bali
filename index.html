@@ -267,6 +267,33 @@ h4{margin:16px 0 6px;font-size:15px;font-weight:900}
 .qrbox p:empty{display:none}
 .qrurl{overflow-wrap:anywhere;text-align:center}
 .vprog.bdpromo{background:#FFE4EF}
+/* быстрые действия: ряд над нижней панелью, хабы, «Все функции» */
+#quick{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));width:max-content;max-width:100%;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 12px;-webkit-overflow-scrolling:touch}
+#quick::-webkit-scrollbar{display:none}
+.qp{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 6px;border-radius:999px;border:0;background:#fff;box-shadow:0 3px 10px rgba(20,10,60,.2);font:800 13.5px Nunito,system-ui,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+.qp i{width:28px;height:28px;flex:none;border-radius:50%;background:var(--c,#7B2FF7);display:flex;align-items:center;justify-content:center}
+.qp i svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.qp.sos{background:#E5484D;color:#fff}.qp.sos i{background:rgba(255,255,255,.24)}
+.side{bottom:calc(146px + env(safe-area-inset-bottom,0px));max-height:calc(100% - 300px)}
+#routeBar{bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+#toasts{bottom:calc(144px + env(safe-area-inset-bottom,0px))}
+#app.noui #quick{display:none!important}
+.nav .fab .nl{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:1px;font-size:10.3px;font-weight:800;color:#fff;white-space:nowrap;pointer-events:none;line-height:1.2}
+#app.compact .nav{height:58px}#app.compact .nav button:not(.fab){font-size:9.5px;gap:1px}#app.compact .nav .fab .nl{font-size:9.5px}
+.mlist.qone{grid-template-columns:1fr}
+.mi em.badge{position:static;display:inline-flex;vertical-align:2px;margin-left:4px}
+.qgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.qt{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;border-radius:18px;background:#F6F2FB;padding:10px 4px 9px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.qt i{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--c,#7B2FF7)}
+.qt i svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.qt b{font-size:12.5px;font-weight:900;line-height:1.1;text-align:center}
+.qt.red{background:#FFE9EC}.qt.red b{color:#DC2626}
+.qline{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;border:0;border-radius:16px;background:#F1EBFF;padding:9px 12px;margin:2px 0 8px;cursor:pointer;text-align:left;font-family:inherit;color:var(--ink)}
+.qline b{font-size:13.5px;font-weight:900;color:var(--vio)}.qline span{font-size:12px;font-weight:700;color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qven .qvh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.qven .qvh b{display:block;font-size:14px}.qven .qvh span{font-size:11.5px;font-weight:700;color:var(--mut)}
+.li.qmemo{cursor:default;grid-template-rows:auto}.li.qmemo b{font-size:13.5px;line-height:1.3;font-weight:800}
+.qsh{padding:8px 10px 2px;font:900 11px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a809c}
+.qri{display:flex;align-items:center;justify-content:center}.qri svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 </style>
 <div id="app">
 <canvas id="map" aria-label="Иллюстрированная карта Бали"></canvas>
@@ -297,10 +324,11 @@ h4{margin:16px 0 6px;font-size:15px;font-weight:900}
 <nav class="nav" aria-label="Разделы">
   <button id="navLayers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>Слои</button>
   <button id="navEvents"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>События</button>
-  <button id="navRoute" class="fab" aria-label="Маршрут"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg></button>
+  <button id="navRoute" class="fab" aria-label="Маршрут"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><b class="nl" aria-hidden="true">Маршрут</b></button>
   <button id="navPeople"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Люди<em class="badge" id="badgePeople" hidden>0</em></button>
   <button id="navMore"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>Ещё</button>
 </nav>
+<div id="quick" role="toolbar" aria-label="Быстрые действия"></div>
 <div id="emotes" hidden role="toolbar" aria-label="Действия персонажа">
   <button data-em="walk">Идти</button><button data-em="run">Бегом</button><button data-em="jump">Прыжок</button><button data-em="wave">Помахать</button><button data-em="dance">Танец</button><button data-em="sit">Сесть</button><button data-em="spin">Кружиться</button><button data-em="say" class="say">Сказать на карте</button>
 </div>
@@ -4735,6 +4763,7 @@ function sheetClick(e) {
   else if (a === 'sos') openSOS();
   else if (a === 'money') openMoney();
   else if (featAct(a, b)) {}
+  else if (Quick.act(a, b)) {}
   else if (a === 'phrases') openPhrases();
   else if (a === 'prices') openPrices();
   else if (a === 'sun') openSun();
@@ -4751,6 +4780,226 @@ function sheetClick(e) {
   else if (a === 'favmap') { Map2D.favOnly = !Map2D.favOnly; Map2D.dirty = true; buildChips(); if (Map2D.favOnly) { closeSheet(); const L = [...Map2D.favs].map(id => Map2D.poiById.get(id)).filter(Boolean); if (L.length) { const la = L.reduce((a, p) => a + p.y, 0) / L.length, ln = L.reduce((a, p) => a + p.x, 0) / L.length; flyTo(la, ln, L.length === 1 ? 160 : Math.max(Map2D.minS, Math.min(60, 40 / Math.max(.3, ...L.map(p => kmBetween(la, ln, p.y, p.x)))))); } toast('На карте только избранное. Снова всё — нажмите «★ Избранное» → «Показать всё»'); } else openFavs(); }
   else if (a === 'unfav') { Map2D.favs.delete(b.dataset.id); LS.set('favs', [...Map2D.favs]); Map2D.dirty = true; buildChips(); openFavs(); }
 }
+// ===== Быстрые действия: ряд над нижней панелью и короткие листы-хабы =====
+const Quick = { foc: false, keep: false, ft: 'all' };
+Quick.K = [
+  { id: 'taxi', t: 'Такси', s: 'Поездка, водители, цена', col: '#0EA5E9', d: 'M5 17h14l-2-6H7zM7 17v2M17 17v2M8.5 11l1.5-4h4l1.5 4' },
+  { id: 'bike', t: 'Байк', s: 'Прокат, ремонт, заправки', col: '#334155', d: 'M2.5 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M16.5 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M7.5 17h8l2-6M14.5 5h2.5l2.5 7.5M9 13h5' },
+  { id: 'food', t: 'Поесть', s: 'Открыто сейчас рядом', col: '#EC2D9A', d: 'M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17 21V3c-2.5 1.5-3.5 5-3.5 9H17' },
+  { id: 'dayplan', t: 'План дня', s: 'Лучшие места рядом по порядку', col: '#F97316', d: 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4' },
+  { id: 'work', t: 'Работа', s: 'Вакансии и резюме', col: '#10B981', d: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16' },
+  { id: 'promo', t: 'Акции', s: 'Скидки и программы заведений', col: '#8B5CF6', d: 'M4 12V5h7l9 9-7 7zM8.5 8.5h.01' },
+  { id: 'money', t: 'Деньги', s: 'Калькулятор рупий, обмен', col: '#059669', d: 'M4 7h16v10H4zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5' },
+  { id: 'sos', t: 'SOS', s: 'Экстренные номера, больница', col: '#E5484D', d: 'M12 5v14M5 12h14' },
+];
+Quick.svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+Quick.mi = (act, col, d, t, sub, extra = '', cls = '') => `<button class="mi wide ${cls}" data-act="${act}" ${extra} style="--c:${col}"><i>${Quick.svg(d)}</i><div><b>${t}</b><span>${sub}</span></div></button>`;
+// моя точка; без геопозиции: последняя известная, иначе центр карты
+Quick.pos = function () {
+  let P = null; try { P = myPos(); } catch (e) {}
+  if (P && isFinite(P.lat) && isFinite(P.lng)) return { lat: P.lat, lng: P.lng, me: true };
+  let lat = NaN, lng = NaN; try { lat = toLat(Map2D.cy); lng = toLng(Map2D.cx); } catch (e) {}
+  if (isFinite(lat) && isFinite(lng) && inBali(lat, lng)) return { lat, lng, me: false };
+  return { lat: -8.6478, lng: 115.1385, me: false };
+};
+Quick.posNote = P => P.me ? '' : '<p class="mut sm">Ваша точка не определена, расстояния от центра карты. Нажмите «Где я» или долгое нажатие на карту.</p>';
+Quick.setFocus = function (ids) { Map2D.focusIds = ids.length ? new Set(ids) : null; Map2D.dirty = true; Quick.foc = !!ids.length; Quick.keep = false; };
+Quick.clearFocus = function () { if (!Quick.foc) return; Quick.foc = false; Quick.keep = false; Map2D.focusIds = null; Map2D.dirty = true; };
+// открыть чужой лист так, чтобы «Назад» вернул в текущий хаб
+Quick.sub = function (fn) {
+  const k = App.sheet, html = k ? $('#sheetBody').innerHTML : '', stack = App.sheetStack.slice();
+  fn();
+  if (k && App.sheet && App.sheet !== k && !App.sheetStack.length && !$('#sheet').hidden) {
+    App.sheetStack = stack.concat([{ kind: k, html }]); $('#sheetBack').textContent = '‹ Назад'; $('#sheetBack').setAttribute('aria-label', 'Назад');
+  }
+};
+Quick.open = function (id, stack) {
+  if (id === 'money') return stack ? Quick.sub(openMoney) : openMoney();
+  if (id === 'sos') return stack ? Quick.sub(openSOS) : openSOS();
+  if (id === 'dayplan') return stack ? Quick.sub(() => DayPlan.open()) : DayPlan.open();
+  if (id === 'food') return Quick.food(Quick.ft, false, stack);
+  if (id === 'promo') return Quick.promo(stack);
+  const K = Quick.K.find(k => k.id === id); if (!K) return;
+  const P = Quick.pos(), now = Date.now(); let body = '';
+  if (id === 'taxi') {
+    const all = Board.all(), drv = all.filter(p => p.k === 'driver' && p.exp > now && !(App.me && p.by.id === App.me.id)).length, d = Board.drv();
+    body = Quick.mi('qride', '#0EA5E9', 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4', 'Нужна поездка', P.me ? 'Заявка водителям от вашей точки' : 'Заявка водителям: откуда и куда')
+      + Quick.mi('qfare', '#334155', 'M4 4h16v16H4zM8 8h8M8 12h2M14 12h2M8 16h2M14 16h2', 'Сколько стоит поездка', 'Цена на байке и авто')
+      + Quick.mi('qdrivers', '#0284C7', 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 8 0 0 1 16 0', 'Водители рядом' + (drv ? ` <em class="badge">${drv}</em>` : ''), drv ? 'Свободны сейчас: ' + drv : 'Пока никого, список обновляется сам')
+      + Quick.mi('qdrv', d.on ? '#16A34A' : '#64748B', 'M5 12l4 4 10-10', 'Я водитель, свободен', d.on ? 'Включено: пассажиры видят вас' : 'Пассажиры увидят вас на карте')
+      + Quick.mi('qroute', '#7B2FF7', 'M6 19a2.5 2.5 0 1 0 0-.01M18 5a2.5 2.5 0 1 0 0-.01M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5', 'Построить маршрут', 'Путь и время до места');
+  } else if (id === 'bike') {
+    body = Quick.mi('qnear', '#334155', K.d, 'Прокат рядом', 'Байки и скутеры в аренду', 'data-k="rent"')
+      + Quick.mi('qnear', '#78716C', 'M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z', 'Ремонт и шиномонтаж рядом', 'Мастерские и мотосалоны', 'data-k="repair"')
+      + Quick.mi('qnear', '#DC2626', 'M5 21V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v16M4 21h11M7 8h5M14 9h2l2 2v6a1.5 1.5 0 0 0 3 0V9l-3-3', 'Заправка рядом', 'Pertamina и другие АЗС', 'data-k="fuel"')
+      + Quick.mi('qbroke', '#E5484D', 'M12 4l9 16H3zM12 10v4M12 17h.01', 'Сломался в дороге', 'Отправить точку, позвать помощь', '', 'red')
+      + Quick.mi('qmemo', '#F59E0B', 'M6 4h12v16H6zM9 9h6M9 13h6M9 17h3', 'Памятка водителю', '5 правил, чтобы не было проблем');
+  } else if (id === 'work') {
+    const jobs = Board.all().filter(p => p.k === 'job').length;
+    body = Quick.mi('qjobs', '#10B981', 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', 'Вакансии' + (jobs ? ` <em class="badge">${jobs}</em>` : ''), jobs ? 'Сейчас открыто: ' + jobs : 'Пока пусто, новые появятся здесь')
+      + Quick.mi('qjob', '#0EA5E9', 'M12 5v14M5 12h14', 'Разместить вакансию', 'Ищете бариста, повара, видеографа')
+      + Quick.mi('qcv', '#8B5CF6', 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 8 0 0 1 16 0', 'Ищу работу', 'Резюме увидят работодатели рядом');
+  }
+  openSheet('q_' + id, `<div class="sh-h"><h3>${K.t}</h3><p class="mut">${K.s}</p></div><div class="mlist qone">${body}</div>`, !!stack);
+};
+// байк: прокат, ремонт, заправки
+Quick.RX = { rent: /\b(rent|rental|sewa|scooter|прокат)/i, bike: /bike|motor|scooter|байк|мото|скутер/i, repair: /bengkel|tambal|ban\b|repair|servis|service|ремонт|шиномонтаж/i, fuel: /pertamina|spbu|pom bensin|shell|vivo|bp akr|заправ/i };
+Quick.BK = {
+  rent: { t: 'Прокат байков рядом', l: 'Прокат байков', f: p => p.sub === 'Аренда байков' || (p.sub === 'Байки' && Quick.RX.rent.test(p.n)) || ((p.c === 'transport' || p.c === 'service') && Quick.RX.bike.test(p.n) && Quick.RX.rent.test(p.n)) },
+  repair: { t: 'Ремонт и шиномонтаж рядом', l: 'Мотосервис', f: p => (p.sub === 'Байки' && !Quick.RX.rent.test(p.n)) || ((p.c === 'service' || p.c === 'transport' || p.c === 'shop') && /bengkel|tambal|ban motor|motor(cycle)? (repair|service)|servis motor|шиномонтаж/i.test(p.n)) },
+  fuel: { t: 'Заправки рядом', l: 'Заправка', f: p => p.sub === 'Заправка' || ((p.c === 'transport' || p.c === 'shop') && Quick.RX.fuel.test(p.n)) },
+};
+Quick.near = function (k, re) {
+  const F = Quick.BK[k]; if (!F) return; const P = Quick.pos(); Quick.nk = k;
+  const L = Map2D.pois.filter(F.f).map(p => ({ p, d: kmBetween(P.lat, P.lng, p.y, p.x) })).sort((a, b) => a.d - b.d).slice(0, 8);
+  Quick.setFocus(L.map(o => o.p.id));
+  const row = ({ p, d }) => { const o = isOpenNow(p.h); return `<div class="favrow"><button class="li" data-act="qplace" data-id="${esc(p.id)}"><i style="background:${(CATS[p.c] || {}).col || '#999'}"></i><b>${esc(placeName(p))}</b><span>${esc([fmtKm(d), F.l, p.ar].filter(Boolean).join(' · '))}${o === true ? ' · <em class="op">открыто</em>' : o === false ? ' · <em class="cl">закрыто</em>' : ''}</span></button><button class="btn sm" data-act="routeto" data-lat="${p.y}" data-lng="${p.x}" data-name="${esc(placeName(p))}">Маршрут</button></div>`; };
+  const html = `<div class="sh-h"><h3>${F.t}</h3><p class="mut">${L.length ? 'Ближайшие ' + L.length + ', ' + (P.me ? 'от вашей точки' : 'от центра карты') : 'Рядом ничего не нашлось'}</p></div>
+    ${Quick.posNote(P)}<div class="list">${L.map(row).join('')}</div>
+    ${L.length ? '<div class="row-btns"><button class="btn primary" data-act="qmap">Показать на карте</button></div>' : ''}
+    <p class="mut sm">Часы работы и услуги уточняйте по телефону или на месте.</p>`;
+  if (re && App.sheet === 'qnear') { $('#sheetBody').innerHTML = html; return; }
+  openSheet('qnear', html, true);
+};
+Quick.mapShow = function () {
+  const ids = Map2D.focusIds ? [...Map2D.focusIds] : [], L = ids.map(id => Map2D.poiById.get(id)).filter(Boolean); if (!L.length) return;
+  const P = Quick.pos(); let la0 = P.lat, la1 = P.lat, ln0 = P.lng, ln1 = P.lng;
+  for (const p of L.slice(0, 4)) { la0 = Math.min(la0, p.y); la1 = Math.max(la1, p.y); ln0 = Math.min(ln0, p.x); ln1 = Math.max(ln1, p.x); }
+  const w = Math.max(.8, (ln1 - ln0) * KX), h = Math.max(.8, (la1 - la0) * KY), s = Math.max(150, Math.min(Map2D.W / w, (Map2D.H * .5) / h) * .75), k = Quick.nk;
+  App.sheetStack = []; closeSheet(); Quick.foc = true; Quick.keep = true; flyToScreenSafe((la0 + la1) / 2, (ln0 + ln1) / 2, s);
+  toast('На карте только найденные места. Нажмите, чтобы вернуться к списку.', 5000, () => Quick.near(k));
+};
+Quick.broke = function () {
+  const P = Quick.pos(), url = 'https://www.google.com/maps/search/?api=1&query=' + P.lat.toFixed(5) + ',' + P.lng.toFixed(5); Quick.url = url;
+  openSheet('qbroke', `<div class="sh-h"><h3>Сломался в дороге</h3><p class="mut">Отправьте свою точку друзьям или позовите помощь рядом.</p></div>
+    <div class="facts"><div><span>${P.me ? 'Моя точка' : 'Центр карты'}</span><b>${P.lat.toFixed(5)}, ${P.lng.toFixed(5)} · ${esc(districtOf(P.lat, P.lng))}</b></div></div>
+    ${Quick.posNote(P)}
+    <div class="row-btns"><button class="btn" data-act="qsharepos">Отправить точку</button><button class="btn ghost" data-act="qcopypos">Скопировать ссылку</button></div>
+    <div class="mlist qone">${Quick.mi('qhelp', '#F59E0B', 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 8 0 0 1 16 0', 'Попросить помощь рядом', 'Объявление «Нужна помощь с байком» с вашей точкой')
+      + Quick.mi('qnear', '#78716C', 'M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z', 'Ближайший ремонт', 'Мастерские и шиномонтаж', 'data-k="repair"')
+      + Quick.mi('qsos', '#E5484D', 'M12 5v14M5 12h14', 'SOS', 'Если есть пострадавшие: 112, скорая 118', '', 'red')}</div>`, true);
+};
+Quick.help = function () {
+  const P = Quick.pos();
+  const p = Board.add({ k: 'mate', t: 'Нужна помощь с байком', lat: P.lat, lng: P.lng, x: { where: 'Нужна помощь с байком, ' + districtOf(P.lat, P.lng), when: 'Сейчас' } });
+  if (!p) return;
+  toast(Net.mqs.some(c => c.connected) ? 'Объявление опубликовано: его видят все рядом' : 'Сохранено. Уйдёт в сеть, когда появится связь.');
+  Quick.sub(() => Board.open('mate'));
+};
+Quick.memo = function () {
+  const L = ['Шлем обязателен: и водителю, и пассажиру.', 'Нужны права категории A и международное водительское удостоверение.', 'Движение левостороннее: держитесь левой стороны, на перекрёстках смотрите сначала направо.', 'Без подходящих прав страховка может не покрыть ни ремонт, ни лечение.', 'Берёте байк в прокат: сфотографируйте его со всех сторон и приборную панель при получении.'];
+  openSheet('qmemo', `<div class="sh-h"><h3>Памятка водителю</h3><p class="mut">Пять правил, чтобы поездки были без проблем.</p></div>
+    <div class="list">${L.map((t, i) => `<div class="li dpli qmemo"><i style="background:#F59E0B">${i + 1}</i><b>${t}</b></div>`).join('')}</div>`, true);
+};
+Quick.drv = function () {
+  const d = Board.drv(); if (d.on) { Board.open('driver'); toast('Режим водителя уже включён'); return; }
+  const ex = Board.my().find(p => p.k === 'driver' && p.exp > Date.now()); if (!d.veh && ex) Object.assign(d, { veh: ex.x.veh, rate: ex.x.rate, langs: ex.x.langs, ct: ex.x.ct, t: ex.t });
+  if (!d.veh) { Board.newForm('driver', { drvMode: true }); toast('Укажите транспорт и тариф, затем «Опубликовать»: режим водителя включится.'); return; }
+  LS.set('bd_drv', { ...d, on: true }); Board.tick(); Board.open('driver'); toast(myPos() ? 'Режим водителя включён' : 'Режим водителя включён. Определите себя: «Где я», чтобы пассажиры вас видели.');
+};
+// акции: объявления promo и сегодняшняя программа заведений
+Quick.DAYS = [['вс', 'воскрес'], ['пн', 'понедел'], ['вт', 'вторник'], ['ср', 'сред'], ['чт', 'четверг'], ['пт', 'пятниц'], ['сб', 'суббот']].map(([x, y]) => new RegExp('(^|[^а-яё])(' + x + '(?![а-яё])|' + y + ')', 'i'));
+Quick.MON = ['январ', 'феврал', 'март', 'апрел', 'ма[йя]', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
+// акция заведения сегодня: без истёкших, без чужих дней недели и чужих месяцев
+Quick.promoToday = function (x, dow, mon) {
+  const w = String(x.when || ''), all = w + ' ' + (x.title || '') + ' ' + (x.note || '');
+  if (/истек|истёк|завершен|завершён/i.test(all)) return false;
+  if (!/ежеднев|каждый|кажд/i.test(w) && Quick.DAYS.some(r => r.test(w)) && !Quick.DAYS[dow].test(w)) return false;
+  const ms = Quick.MON.map((m, i) => new RegExp(m, 'i').test(w) ? i : -1).filter(i => i >= 0); if (ms.length && !ms.includes(mon)) return false;
+  return true;
+};
+Quick.venToday = function (P) {
+  const V = Venues.d; if (!V) return [];
+  const n = baliNow(), dow = n.dow, mon = +String(n.ymd || '').slice(5, 7) - 1, today = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][dow], out = [];
+  for (const id of Object.keys(V)) { const p = Map2D.poiById.get(id), v = V[id]; if (!p || !v || v.status === 'closed') continue;
+    const it = (v.weekly || []).filter(w => w && (w.day === today || w.day === 'daily') && w.title).map(w => ({ a: w.time && !/не найден/i.test(w.time) ? w.time : 'сегодня', t: w.title, n: w.note || '' }))
+      .concat((v.promos || []).filter(x => x && x.title && Quick.promoToday(x, dow, mon)).map(x => ({ a: /не найден|^\s*$/i.test(x.when || '') ? 'акция' : x.when, t: x.title, n: x.note || '' })));
+    if (it.length) out.push({ p, it: it.slice(0, 3), d: kmBetween(P.lat, P.lng, p.y, p.x) }); }
+  return out.sort((a, b) => a.d - b.d);
+};
+Quick.promos = function (P) { return Board.all().filter(p => p.k === 'promo' && p.lat != null).map(p => ({ p, d: kmBetween(P.lat, P.lng, p.lat, p.lng) })).sort((a, b) => a.d - b.d); };
+Quick.promo = function (stack) {
+  const P = Quick.pos(), B = Quick.promos(P), V = Quick.venToday(P);
+  const vrow = o => `<div class="vprog qven"><div class="qvh"><div><b>${esc(placeName(o.p))}</b><span>${fmtKm(o.d)} · ${esc(o.p.sub || (CATS[o.p.c] || {}).short || '')}</span></div><button class="btn sm" data-act="qplace" data-id="${esc(o.p.id)}">На карте</button></div>
+    ${o.it.map(x => `<div class="vrow"><i>${esc(String(x.a).slice(0, 24))}</i><div><b>${esc(x.t)}</b>${x.n ? `<span>${esc(x.n)}</span>` : ''}</div></div>`).join('')}</div>`;
+  openSheet('q_promo', `<div class="sh-h"><h3>Акции</h3><p class="mut">Скидки и программы заведений, ближние выше.</p></div>
+    <div class="mgrp">Акции заведений сейчас${B.length ? ' · ' + B.length : ''}</div>
+    ${B.length ? `<div class="bdlist">${B.slice(0, 30).map(o => Board.card(o.p)).join('')}</div>` : '<p class="mut">Сейчас активных акций нет. Заведения публикуют их на несколько часов, загляните позже.</p>'}
+    ${V.length ? `<div class="mgrp">Сегодня в заведениях</div>${V.slice(0, 12).map(vrow).join('')}` : ''}
+    <div class="row-btns"><button class="btn primary" data-act="qpromonew">Добавить акцию заведения</button></div>
+    <p class="mut sm">Владельцу удобнее из карточки места: откройте своё заведение и нажмите «Добавить акцию этого места».</p>`, !!stack);
+};
+// поесть: ближайшие открытые места
+Quick.FT = [['all', 'Всё'], ['warung', 'Варунги'], ['cafe', 'Кафе'], ['rest', 'Рестораны']];
+Quick.food = function (t, re, stack) {
+  t = Quick.FT.some(x => x[0] === t) ? t : 'all'; Quick.ft = t;
+  const P = Quick.pos(), T = { all: p => p.c === 'food' || p.c === 'warung' || p.c === 'cafe', warung: p => p.c === 'warung' || p.sub === 'Варунг', cafe: p => p.c === 'cafe', rest: p => p.c === 'food' };
+  let L = [];
+  for (const R of [4, 12, 60]) { L = []; for (const p of Map2D.pois) { if (!T[t](p)) continue; const d = kmBetween(P.lat, P.lng, p.y, p.x); if (d > R) continue; const o = isOpenNow(p.h); if (o === false) continue;
+    L.push({ p, d, o, s: d + (o === true ? 0 : .6) + ((p.r || 5) >= 5 ? .2 : 0) }); } if (L.length >= 6) break; }
+  L.sort((a, b) => a.s - b.s); L = L.slice(0, 14);
+  const B = Quick.promos(P).filter(o => o.d < 8), V = Quick.venToday(P).filter(o => o.d < 8), np = B.length + V.length;
+  const first = B.length ? B[0].p.t : V.length ? placeName(V[0].p) + ': ' + V[0].it[0].t : '';
+  const html = `<div class="sh-h"><h3>Поесть рядом</h3><p class="mut">Открыто сейчас или часы не указаны, ${P.me ? 'от вашей точки' : 'от центра карты'}.</p></div>
+    <div class="tabs">${Quick.FT.map(([k, v]) => `<button class="${k === t ? 'on' : ''}" data-act="qfood" data-t="${k}">${v}</button>`).join('')}</div>
+    ${np ? `<button class="qline" data-act="qhub" data-k="promo"><b>Акции рядом: ${np}</b><span>${esc(first)}</span></button>` : ''}
+    ${Quick.posNote(P)}
+    <div class="list">${L.map(({ p, d, o }) => `<button class="li" data-act="qplace" data-id="${esc(p.id)}"><i style="background:${(CATS[p.c] || {}).col || '#999'}"></i><b>${esc(placeName(p))}</b><span>${esc([fmtKm(d), p.sub || (CATS[p.c] || {}).short, p.ar].filter(Boolean).join(' · '))} · ${o === true ? '<em class="op">открыто</em>' : 'часы не указаны'}</span></button>`).join('') || '<p class="mut bdempty">Рядом ничего не нашлось.</p>'}</div>`;
+  if (re && App.sheet === 'q_food') { const b = $('#sheetBody'); b.innerHTML = html; b.scrollTop = 0; return; }
+  openSheet('q_food', html, !!stack);
+};
+Quick.act = function (a, b) {
+  if (a === 'qhub') Quick.open(b.dataset.k, true);
+  else if (a === 'qride') Quick.sub(() => Board.newForm('ride'));
+  else if (a === 'qfare') Quick.sub(() => Fare.open());
+  else if (a === 'qdrivers') Quick.sub(() => Board.open('driver'));
+  else if (a === 'qdrv') Quick.sub(Quick.drv);
+  else if (a === 'qroute') Quick.sub(() => openRoutePlanner());
+  else if (a === 'qnear') Quick.near(b.dataset.k);
+  else if (a === 'qmap') Quick.mapShow();
+  else if (a === 'qplace') { const p = Map2D.poiById.get(b.dataset.id); if (p) { Quick.sub(() => openPlace(p)); flyToScreenSafe(p.y, p.x, Math.max(Map2D.s, 120)); } }
+  else if (a === 'qbroke') Quick.broke();
+  else if (a === 'qhelp') Quick.help();
+  else if (a === 'qcopypos') copyText(Quick.url || '', 'Ссылка на точку скопирована');
+  else if (a === 'qsharepos') shareText('Я здесь', 'Сломался байк, я здесь:', Quick.url || '');
+  else if (a === 'qsos') Quick.sub(openSOS);
+  else if (a === 'qmemo') Quick.memo();
+  else if (a === 'qfood') Quick.food(b.dataset.t, true);
+  else if (a === 'qjobs') Quick.sub(() => Board.open('job'));
+  else if (a === 'qjob') Quick.sub(() => Board.newForm('job'));
+  else if (a === 'qcv') Quick.sub(() => Board.newForm('cv'));
+  else if (a === 'qpromonew') Quick.sub(() => Board.newForm('promo'));
+  else return false;
+  return true;
+};
+// ряд кнопок и подсказки в поиске
+Quick.pill = k => `<button class="qp${k.id === 'sos' ? ' sos' : ''}" data-q="${k.id}" style="--c:${k.col}"><i>${Quick.svg(k.d)}</i>${k.t}</button>`;
+Quick.sync = function () {
+  const sh = $('#sheet'), q = $('#quick'); if (!sh || !q) return;
+  const em = $('#emotes'), onb = $('#onb');
+  q.hidden = !sh.hidden || (em && !em.hidden) || (onb && !onb.hidden);
+  if (Quick.foc && (sh.hidden ? !Quick.keep : !['qnear', 'place'].includes(App.sheet))) Quick.clearFocus();
+};
+Quick.sugg = function () {
+  const inp = $('#q'), box = $('#results'); if (!inp || !box || inp.value.trim()) return;
+  box.innerHTML = '<div class="qsh">Быстрые действия</div>' + Quick.K.map(k => `<div class="res" data-q="${k.id}"><i class="ri qri" style="background:${k.col}">${Quick.svg(k.d)}</i><div><b>${k.t}</b><span>${k.s}</span></div></div>`).join('');
+  box.hidden = false;
+};
+(function () {
+  const q = $('#quick'); if (!q) return;
+  q.innerHTML = Quick.K.map(Quick.pill).join('');
+  q.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; Quick.clearFocus(); Quick.open(b.dataset.q); });
+  const mo = new MutationObserver(() => Quick.sync());
+  for (const s of ['#sheet', '#emotes', '#onb']) { const el = $(s); if (el) mo.observe(el, { attributes: true, attributeFilter: ['hidden'] }); }
+  const sb = $('#sheetBody'); if (sb) mo.observe(sb, { childList: true });
+  Quick.sync();
+  const inp = $('#q'), box = $('#results');
+  if (inp && box) {
+    const later = () => setTimeout(Quick.sugg, 0);
+    inp.addEventListener('focus', later); inp.addEventListener('input', later);
+    box.addEventListener('click', e => { const it = e.target.closest('[data-q]'); if (!it) return; box.hidden = true; inp.blur(); Quick.clearFocus(); Quick.open(it.dataset.q); });
+  }
+})();
 function nearest(cat) {
   if (!Map2D.me) { toast('Сначала определите свою точку: «Где я» или долгое нажатие'); return; }
   const m = Map2D.me; let best = null, bd = 1e9; for (const p of Map2D.pois) { if (p.c !== cat) continue; const d = kmBetween(m.lat, m.lng, p.y, p.x); if (d < bd) { bd = d; best = p; } }
@@ -5272,26 +5521,20 @@ function openMore() {
   const n = baliNow(); const st = sunTimes(new Date());
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const mi = (act, col, d, t, sub, cls = '', extra = '') => `<button class="mi ${cls}" data-act="${act}" ${extra} style="--c:${col}"><i>${ic(d)}</i><div><b>${t}</b><span>${sub}</span></div></button>`;
-  openSheet('more', `<div class="sh-h"><h3>Полезное</h3><p class="mut">Сейчас на Бали ${fmtMin(n.min)} · восход ${fmtMin(st.rise)} · закат ${fmtMin(st.set)}</p></div>
-    <div class="mlist">${mi('sos', '#E5484D', 'M12 5v14M5 12h14', 'SOS', 'Экстренные номера, ближайшая больница', 'red wide')}</div>
+  openSheet('more', `<div class="sh-h"><h3>Все функции</h3><p class="mut">Сейчас на Бали ${fmtMin(n.min)} · восход ${fmtMin(st.rise)} · закат ${fmtMin(st.set)}</p></div>
+    <div class="qgrid">${Quick.K.map(k => `<button class="qt${k.id === 'sos' ? ' red' : ''}" data-act="qhub" data-k="${k.id}" style="--c:${k.col}"><i>${ic(k.d)}</i><b>${k.t}</b></button>`).join('')}</div>
     <div class="mgrp">Сейчас на острове</div>
     <div class="mlist">
       ${mi('weather', '#0EA5E9', 'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.3A4.5 4.5 0 0 1 17 18z', 'Погода', 'Где солнце, а где ливень')}
       ${mi('sun', '#F59E0B', 'M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5.5 8.5l2 2M18.5 8.5l-2 2', 'Закат и рассвет', 'Время и лучшие точки')}
       ${mi('flights', '#6366F1', 'M3 13l18-8-5 15-4-6z', 'Аэропорт', 'Вылеты и прилёты DPS', '', 'data-d="dep"')}
       ${mi('radar', '#EC2D9A', 'M12 4a8 8 0 1 0 8 8M12 9a3 3 0 1 0 3 3M12 12l6-6', 'Кто рядом', 'Люди в радиусе 1 км')}
-    </div>
-    <div class="mgrp">Сообщество</div>
-    <div class="mlist">
-      ${mi('board', '#0EA5E9', 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5', 'Объявления', 'Поездки, работа, акции, компания')}
-      ${mi('fare', '#334155', 'M5 17h14l-2-6H7zM7 17v2M17 17v2M8.5 11l1.5-4h4l1.5 4', 'Калькулятор поездки', 'Цена на байке и авто')}
+      ${mi('board', '#0EA5E9', 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5', 'Объявления', 'Поездки, работа, акции, компания', 'wide')}
     </div>
     <div class="mgrp">Справочник</div>
     <div class="mlist">
-      ${mi('money', '#10B981', 'M4 7h16v10H4zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', 'Деньги', 'Калькулятор рупий, обмен')}
       ${mi('prices', '#14B8A6', 'M4 12V5h7l9 9-7 7zM8.500 8.500h.01', 'Сколько стоит', 'Ориентир цен на острове')}
       ${mi('phrases', '#8B5CF6', 'M4 5h16v11H9l-5 4z', 'Разговорник', '20 фраз на индонезийском')}
-      ${mi('dayplan', '#F97316', 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4', 'План дня', 'Лучшие места рядом по порядку')}
     </div>
     <div class="mgrp">Моё</div>
     <div class="mlist">
