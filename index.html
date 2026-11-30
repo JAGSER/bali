@@ -1949,15 +1949,21 @@ const Night = { step: 0, N: 4, cache: new Map(), cc: new Map(), tex: {},
     else if ((m = css.match(/^rgba?\(([^)]+)\)$/))) { const p = m[1].split(',').map(Number); [r, g, b] = p; if (p.length > 3) a = p[3]; } else return css;
     const q = this.rgb(r, g, b, kind, this.t()); o = `rgba(${q.map(Math.round).join(',')},${a})`; this.cc.set(key, o); if (this.cc.size > 4000) this.cc.clear(); return o; },
   // ночная версия спрайта (кэш по шагу)
-  img(im, kind) { if (!this.step || !im) return im; if (im._mipOf) return mip(this.img(im._mipOf, kind), im._mipN); if (im._nightOf) return im; let e = this.cache.get(im); if (!e) { e = []; this.cache.set(im, e); } if (e[this.step]) return e[this.step];
-    const w = im.width, h = im.height; if (!w || !h) return im; const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  img(im, kind) { if (!this.step || !im) return im; if (im._mipOf) return mip(this.img(im._mipOf, kind), im._mipN); if (im._nightOf) return im; im._nu = 1; let e = this.cache.get(im); if (!e) { e = []; this.cache.set(im, e); } if (e[this.step]) return e[this.step];
+    const w = im.width, h = im.height; if (!w || !h) return im;
+    // пиксели читаем на общем черновом холсте, а готовую ночную картинку кладём на обычный холст: он остаётся на видеокарте и рисуется так же быстро, как дневной
+    const sc = this._sc || (this._sc = document.createElement('canvas')); if (sc.width < w || sc.height < h) { sc.width = Math.max(sc.width, w); sc.height = Math.max(sc.height, h); } const g = this._sg || (this._sg = sc.getContext('2d', { willReadFrequently: true })); g.clearRect(0, 0, w, h); g.drawImage(im, 0, 0);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     try { const d = g.getImageData(0, 0, w, h), a = d.data, t = this.t(); const wm = null; // подсветка окон отключена
       for (let i = 0, p = 0; i < a.length; i += 4, p++) { if (!a[i + 3]) continue; if (wm && wm[p]) { a[i] += (255 - a[i]) * t; a[i + 1] += (208 - a[i + 1]) * t; a[i + 2] += (86 - a[i + 2]) * t; continue; } const q = this.rgb(a[i], a[i + 1], a[i + 2], kind, t); a[i] = q[0]; a[i + 1] = q[1]; a[i + 2] = q[2]; }
-      g.putImageData(d, 0, 0); } catch (err) { return im; }
+      cv.getContext('2d').putImageData(d, 0, 0); } catch (err) { return im; }
     for (const k of ['_w', '_h', '_name', '_face', '_art', '_s']) if (im[k] !== undefined) cv[k] = im[k]; cv._nightOf = im; return e[this.step] = cv; },
   // заранее (в фоне) перекрашиваем все спрайты для текущего шага ночи — без рывков при движении карты
-  warm() { if (!this.step) return; const list = [...Object.values(Art.byName)]; if (typeof SPR !== 'undefined') list.push(...Object.values(SPR)); const st = this.step;
-    const go = () => { const t0 = performance.now(); while (list.length && performance.now() - t0 < 8) { const im = list.pop(); if (st !== this.step) return; if (im && im._name && !im._noNight) { const ni = this.img(im, this.kindOf(im._name)); for (const n of [16, 32, 64, 128]) mip(ni, n); } } if (list.length) glIdle(go); }; glIdle(go); },
+  // ночные копии других шагов сумерек больше не нужны: без чистки за вечер их набиралось вчетверо больше, чем картинок, и память кончалась
+  purge() { const st = this.step; for (const e of this.cache.values()) for (let i = 0; i < e.length; i++) if (i !== st && e[i]) { const c = e[i]; if (c._mips) for (const k in c._mips) { const m = c._mips[k]; if (m !== c) m.width = m.height = 0; } c.width = c.height = 0; e[i] = null; }
+    for (const k in this.tex) if (!st || !k.endsWith(String(st))) delete this.tex[k]; },
+  warm() { clearTimeout(this._pt); this._pt = setTimeout(() => this.purge(), 6000); if (!this.step) return; const list = [...Object.values(Art.byName)].filter(im => im && im._nu); if (typeof SPR !== 'undefined') list.push(...Object.values(SPR).filter(im => im && im._nu)); const st = this.step; // заранее перекрашиваем только то, что уже показывалось; остальное — при первом появлении
+    const go = () => { const t0 = performance.now(); while (list.length && performance.now() - t0 < 8) { const im = list.pop(); if (st !== this.step) return; if (im && im._name && !im._noNight) { const ni = this.img(im, this.kindOf(im._name)); if (im._mips) for (const n in im._mips) mip(ni, +n); } } if (list.length) glIdle(go); }; glIdle(go); },
   // окна = небольшие компактные (почти прямоугольные) пятна цвета стекла: тёмно-синего или голубого; большие и неправильные области (основа силуэта, тени) не трогаем
   windows(a, w, h) { const N = w * h, cand = new Uint8Array(N); let opaque = 0;
     for (let p = 0, i = 0; p < N; p++, i += 4) { if (a[i + 3] < 128) continue; opaque++; const r = a[i], g = a[i + 1], b = a[i + 2], L = (.3 * r + .59 * g + .11 * b) / 255;
