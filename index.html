@@ -2785,7 +2785,7 @@ function layPlace(st, p, first) {
   if (lmw) { let sh0 = lmShift({ p }); if (sh0 && sh0 !== 'wait') { U = vu(p.X + sh0[0], p.Y + sh0[1]) * sL; V = vv(p.X + sh0[0], p.Y + sh0[1]) * sL; } }
   const r = first ? [U - lmw * .3, V - lmh * .55, U + lmw * .3, V + 2] : [U - Math.max(size, lmw) / 2 - gap, V - lmh - size - gap, U + Math.max(size, lmw) / 2 + gap, V + gap];
   if (!st.free(r)) return null;
-  let label = null; const wantLabel = (p.r === 1 && sL > 4.5) || (p.r === 2 && sL > 9) || (p.r === 3 && sL > 30) || (p.r === 4 && sL > 110) || (sL > 500 && !/^Pelinggih/i.test(p.n)); // домашние алтари с одинаковым названием не подписываем
+  let label = null; const wantLabel = (p.r === 1 && sL > 4.5) || (p.r === 2 && sL > 9) || ((p.r === 3 && sL > 30) || (p.r === 4 && sL > 110) || sL > 500) && !/^Pelinggih/i.test(p.n); // домашние алтари с одинаковым названием не подписываем
   if (wantLabel) { const nm = (p.nr && p.r <= 2 ? p.nr : p.n); const t = nm.length > 24 ? nm.slice(0, 23) + '…' : nm; const f = (p.r <= 2 ? '900 ' + 12.5 * UIK : '800 ' + 11.5 * UIK) + 'px Nunito, sans-serif'; const tw = layTextW(f, t);
     const lr = [U - tw / 2 - 3, V + 2, U + tw / 2 + 3, V + 4 + 15 * UIK]; if (st.free(lr)) { st.add(lr); label = { t, f }; } } // подпись проверяется до своего же значка: раньше значок занимал её место и названия не показывались вовсе
   st.add(r);
@@ -4448,18 +4448,22 @@ App.onViewChange = function () { };
 // ===== Поиск =====
 function doSearch(q) {
   const box = $('#results'); q = q.trim().toLowerCase(); if (q.length < 2) { box.hidden = true; return; }
-  const words = q.split(/\s+/); const res = [];
+  const words = q.split(/\s+/); const res = []; const me0 = Map2D.me || null;
   for (const p of Map2D.pois) {
     const hay = (p.n + ' ' + (p.nr || '') + ' ' + (p.sub || '') + ' ' + (CATS[p.c] ? CATS[p.c].ru : '') + ' ' + (p.ar || '') + ' ' + (p.d || '')).toLowerCase();
-    if (words.every(w => hay.includes(w))) { const sc = (p.n.toLowerCase().startsWith(q) || (p.nr || '').toLowerCase().startsWith(q) ? 0 : 1) * 10 + p.r; res.push([sc, p]); }
+    if (words.every(w => hay.includes(w))) { const n1 = p.n.toLowerCase(), n2 = (p.nr || '').toLowerCase(); // сначала совпадение по названию, потом по типу и описанию; среди «по типу» (аптека, кофе) — ближайшие
+      const tier = n1.startsWith(q) || n2.startsWith(q) ? 0 : words.every(w => n1.includes(w) || n2.includes(w)) ? 1 : 2; const dk = me0 ? kmBetween(me0.lat, me0.lng, p.y, p.x) : 0;
+      res.push([tier * 1000 + (tier === 2 ? Math.min(150, dk) * 4 + p.r * 3 : p.r * 10 + Math.min(60, dk) * .3), p]); }
   }
-  res.sort((a, b) => a[0] - b[0]);
-  const evs = App.events.map((e, i) => [e, i]).filter(([e]) => (e.title + ' ' + (e.place || '') + ' ' + (e.desc || '')).toLowerCase().includes(q)).slice(0, 4);
+  if (res.length >= 25 && me0) for (const x of res) { const pp = x[1], dk = kmBetween(me0.lat, me0.lng, pp.y, pp.x); x[0] = dk - (x[0] < 2000 ? 1.5 : 0) + pp.r * .15; x[2] = 1; } // много совпадений (тип места, район): ближайшие сверху
+  res.sort((a, b) => a[0] - b[0]); const nameHit = res.length && (res[0][2] ? false : res[0][0] < 2000);
+  const evs = App.events.map((e, i) => [e, i]).filter(([e]) => (e.title + ' ' + (e.place || '') + ' ' + (e.desc || '')).toLowerCase().includes(q)).sort((a, b) => (a[0].title.toLowerCase().includes(q) ? 0 : 1) - (b[0].title.toLowerCase().includes(q) ? 0 : 1)).slice(0, 4);
   const ds = App.districts.map((d, i) => [d, i]).filter(([d]) => (d.name + ' ' + d.name_ru).toLowerCase().includes(q));
   const near = Map2D.me ? (p => ' · ' + fmtKm(kmBetween(Map2D.me.lat, Map2D.me.lng, p.y, p.x))) : (() => '');
-  box.innerHTML = (ds.map(([d, i]) => `<div class="res" data-id="d:${i}"><i class="ri" style="background:#22163A"></i><div><b>${esc(d.name_ru)}</b><span>Район · ${esc(d.joke)}</span></div></div>`).join('') +
-    evs.map(([e, i]) => `<div class="res" data-id="ev:${i}"><i class="ri" style="background:#EC2D9A"></i><div><b>${esc(e.title)}</b><span>Событие · ${fmtDate(e.date)}${e.place ? ' · ' + esc(e.place) : ''}</span></div></div>`).join('') +
-    res.slice(0, 40).map(([, p]) => `<div class="res" data-id="${p.id}"><i class="ri" style="background:${CATS[p.c].col}"></i><div><b>${esc(p.nr && p.r <= 2 ? p.nr : p.n)}</b><span>${esc(p.sub || CATS[p.c].ru)}${p.ar ? ' · ' + esc(p.ar) : ''}${near(p)}${openBadgeTxt(p)}</span></div></div>`).join('')) || '<div class="res empty">Ничего не нашлось. Попробуйте по-английски или категорию: «кофе», «аптека», «серф».</div>';
+  const hDs = ds.map(([d, i]) => `<div class="res" data-id="d:${i}"><i class="ri" style="background:#22163A"></i><div><b>${esc(d.name_ru)}</b><span>Район · ${esc(d.joke)}</span></div></div>`).join('');
+  const hEv = evs.map(([e, i]) => `<div class="res" data-id="ev:${i}"><i class="ri" style="background:#EC2D9A"></i><div><b>${esc(e.title)}</b><span>Событие · ${fmtDate(e.date)}${e.place ? ' · ' + esc(e.place) : ''}</span></div></div>`).join('');
+  const hRes = res.slice(0, 40).map(([, p]) => `<div class="res" data-id="${p.id}"><i class="ri" style="background:${CATS[p.c].col}"></i><div><b>${esc(p.nr && p.r <= 2 ? p.nr : p.n)}</b><span>${esc(p.sub || CATS[p.c].ru)}${p.ar ? ' · ' + esc(p.ar) : ''}${near(p)}${openBadgeTxt(p)}</span></div></div>`).join('');
+  box.innerHTML = ((nameHit && !(evs.length && evs[0][0].title.toLowerCase().includes(q)) ? hRes + hDs + hEv : hDs + hEv + hRes)) || '<div class="res empty">Ничего не нашлось. Попробуйте по-английски или категорию: «кофе», «аптека», «серф».</div>';
   box.hidden = false;
   // подсветка найденного на карте
   Map2D.focusIds = res.length && q.length >= 3 ? new Set(res.slice(0, 300).map(x => x[1].id)) : null; Map2D.dirty = true;
