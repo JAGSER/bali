@@ -4071,7 +4071,7 @@ const Net = {
 };
 Net.payload = function () {
   const m = Net.me; if (!m) return null;
-  return { id: m.id, n: m.name, c: m.country, ab: m.about, av: m.av, g: m.g, pos: m.sharePos ? m.pubPos : null, st: m.status || '', an: Me.anim, say: Me.say && m.sharePos ? { t: Me.say.text, ts: Me.say.ts } : null, ts: Date.now() };
+  return { id: m.id, n: m.name, c: m.country, ab: m.about, av: m.av, g: m.g, pos: m.sharePos ? m.pubPos : null, st: m.status || '', an: Me.anim, say: Me.say && m.sharePos ? { t: Me.say.text, ts: Me.say.ts } : null, pk: E2E.pk || undefined, ts: Date.now() };
 };
 Net.start = async function (me) {
   Net.me = me;
@@ -4137,7 +4137,7 @@ function sanitizePeer(u) {
   if (typeof av.hue === 'number' && isFinite(av.hue)) clean.hue = Math.max(-360, Math.min(360, av.hue));
   if (av.parts && typeof av.parts === 'object') { const pp = {}; let ok = true; for (const k of ['head', 'torso', 'arms', 'legs']) { const v = av.parts[k]; if (typeof v === 'string' && /^[A-Za-z0-9]{1,20}$/.test(v)) pp[k] = v; else ok = false; } if (ok) clean.parts = pp; }
   const say = u.say && typeof u.say.t === 'string' ? { t: u.say.t.slice(0, 140), ts: Math.min(Date.now(), +u.say.ts || 0) } : null;
-  return { id: str(u.id, 40), n: str(u.n, 30) || 'Гость', c: str(u.c, 40), ab: str(u.ab, 160), av: clean, pos, st: str(u.st, 60), an: str(u.an, 10), say };
+  return { id: str(u.id, 40), n: str(u.n, 30) || 'Гость', c: str(u.c, 40), ab: str(u.ab, 160), av: clean, pos, st: str(u.st, 60), an: str(u.an, 10), say, pk: typeof u.pk === 'string' && /^[A-Za-z0-9+/=]{80,100}$/.test(u.pk) ? u.pk : '' };
 }
 Net.publish = function () {
   const p = Net.payload(); if (!p) return;
@@ -4145,14 +4145,34 @@ Net.publish = function () {
   for (const cl of Net.mqs) try { if (cl.connected) cl.publish(Net.topicBase + '/p/' + p.id, JSON.stringify(p), { retain: true, qos: 0 }); } catch (e) {}
 };
 Net.prune = function () { const now = Date.now(); for (const [k, v] of Net.peers) if (v.src === 'mqtt' && now - v.ts > 150000) Net.peers.delete(k); Net.onPeers(); };
+// ===== Личные сообщения шифруются на устройстве (ECDH P-256 + AES-GCM): по сети идёт только шифр, прочитать его может лишь адресат =====
+const E2E = { ready: null, pk: '', priv: null, keys: new Map() };
+E2E.b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); };
+E2E.u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+E2E.init = function () { if (E2E.ready) return E2E.ready; const alg = { name: 'ECDH', namedCurve: 'P-256' };
+  E2E.ready = (async () => { try { if (!window.crypto || !crypto.subtle) return false; let jw = null; try { jw = JSON.parse(localStorage.getItem('bm_e2e') || 'null'); } catch (e) {}
+      if (jw && jw.d && jw.x && jw.y) { E2E.priv = await crypto.subtle.importKey('jwk', jw, alg, false, ['deriveKey']); const pub = await crypto.subtle.importKey('jwk', { kty: jw.kty, crv: jw.crv, x: jw.x, y: jw.y }, alg, true, []); E2E.pk = E2E.b64(new Uint8Array(await crypto.subtle.exportKey('raw', pub))); }
+      else { const kp = await crypto.subtle.generateKey(alg, true, ['deriveKey']); try { localStorage.setItem('bm_e2e', JSON.stringify(await crypto.subtle.exportKey('jwk', kp.privateKey))); } catch (e) {} E2E.priv = kp.privateKey; E2E.pk = E2E.b64(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))); }
+      return true; } catch (e) { E2E.pk = ''; return false; } })(); return E2E.ready; };
+E2E.key = async function (pk) { let k = E2E.keys.get(pk); if (k) return k; const pub = await crypto.subtle.importKey('raw', E2E.u8(pk), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  k = await crypto.subtle.deriveKey({ name: 'ECDH', public: pub }, E2E.priv, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); if (E2E.keys.size > 200) E2E.keys.clear(); E2E.keys.set(pk, k); return k; };
+E2E.enc = async function (pk, obj) { const k = await E2E.key(pk), iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(obj)))); const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return E2E.b64(out); };
+E2E.dec = async function (pk, s) { const k = await E2E.key(pk), b = E2E.u8(s); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12)))); };
+E2E.init().then(ok => { if (ok) try { Net.publish(); } catch (e) {} });
 Net.send = function (kind, to, text, extra = {}) {
   const d = { from: Net.me.id, fn: Net.me.name, to, text: String(text).slice(0, 500), ts: Date.now(), ...extra };
-  try { if (Net.room) Net.room.emit(kind, d).catch(() => {}); } catch (e) {}
-  for (const cl of Net.mqs) try { if (cl.connected) cl.publish(Net.topicBase + '/' + kind + (kind === 'chat' ? '' : '/' + to), JSON.stringify(d), { qos: 0 }); } catch (e) {}
+  const out = w => { try { if (Net.room) Net.room.emit(kind, w).catch(() => {}); } catch (e) {}
+    for (const cl of Net.mqs) try { if (cl.connected) cl.publish(Net.topicBase + '/' + kind + (kind === 'chat' ? '' : '/' + to), JSON.stringify(w), { qos: 0 }); } catch (e) {} };
+  const peer = kind === 'dm' ? Net.peers.get(to) : null;
+  if (peer && peer.pk && E2E.pk && E2E.priv) E2E.enc(peer.pk, { text: d.text, pos: d.pos || null }).then(e => out({ from: d.from, fn: d.fn, to, ts: d.ts, text: '', e, pk: E2E.pk }), () => out(d)); // у адресата есть ключ — шлём шифр
+  else out(d);
   return d;
 };
 Net.seen = new Set();
 Net.gotMsg = function (kind, d) {
+  if (d && typeof d === 'object' && kind === 'dm' && typeof d.e === 'string' && typeof d.pk === 'string' && !d._dec) { // зашифрованное личное сообщение
+    if (d.to !== Net.me.id || d.e.length > 4000 || !/^[A-Za-z0-9+/=]{80,100}$/.test(d.pk) || !E2E.priv) return;
+    E2E.dec(d.pk, d.e).then(o => { if (o && typeof o.text === 'string') Net.gotMsg('dm', { from: d.from, fn: d.fn, to: d.to, ts: d.ts, text: o.text, pos: Array.isArray(o.pos) ? o.pos : null, _dec: 1 }); }).catch(() => {}); return; }
   if (!d || typeof d !== 'object' || typeof d.text !== 'string' || typeof d.from !== 'string') return;
   if (d.from === Net.me.id) return;
   if ((kind === 'dm' || kind === 'wave') && d.to !== Net.me.id) return;
@@ -4461,7 +4481,9 @@ function closeSheet() {
 
 // ===== Программа и акции известных заведений: отдельный файл venues.json, обновляется без пересборки карты =====
 const Venues = { d: null, checked: '' };
-Venues.load = function () { fetch('venues.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.venues) { Venues.d = j.venues; Venues.checked = j.checked || ''; } }).catch(() => {}); };
+Venues.load = function () { fetch('venues.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.venues) { Venues.d = j.venues; Venues.checked = j.checked || ''; } }).catch(() => {});
+  // фото мест со свободной лицензией: файлы photos/<id>_<k>.webp, список и авторы в venues/photos.json
+  fetch('venues/photos.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; window.GAL = window.GAL || {}; window.PHC = {}; for (const id in j) { const v = j[id]; if (!v || !(v.n > 0) || window.GAL[id] || (window.PH2 || {})[id]) continue; window.GAL[id] = Math.min(6, v.n | 0); window.PHC[id] = Array.isArray(v.credits) ? v.credits : []; } }).catch(() => {}); };
 Venues.block = function (p) { const v = Venues.d && Venues.d[p.id]; if (!v) return '';
   const DN = { mon: 'Пн', tue: 'Вт', wed: 'Ср', thu: 'Чт', fri: 'Пт', sat: 'Сб', sun: 'Вс', daily: 'Каждый день' }, ORD = ['daily', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
   const n = baliNow(), today = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][n.dow], bd = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
@@ -4553,7 +4575,7 @@ function openPlace(p) {
       <p class="mut">${[p.ar, p.a, dist ? dist + ' от вас' : ''].filter(Boolean).map(esc).join(' · ')}</p>
       <div class="grate" id="grate"></div>
     </div>
-    ${p.d ? `<p class="desc">${esc(p.d)}</p>` : ''}${autoDesc ? `<p class="desc">${esc(autoDesc)}</p>` : ''}${(window.GAL || {})[p.id] || (window.PH2 || {})[p.id] ? `<p class="mut" style="font-size:11px;margin-top:-4px">Фото: ${(window.PH2 || {})[p.id] && !(window.GAL || {})[p.id] ? `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent([].concat(window.PH2[p.id])[0].replace(/ /g, '_'))}" target="_blank" rel="noopener">Wikimedia Commons</a>` : 'Wikimedia Commons'}</p>` : ''}
+    ${p.d ? `<p class="desc">${esc(p.d)}</p>` : ''}${autoDesc ? `<p class="desc">${esc(autoDesc)}</p>` : ''}${(window.GAL || {})[p.id] || (window.PH2 || {})[p.id] ? `<p class="mut" style="font-size:11px;margin-top:-4px">Фото: ${(window.PH2 || {})[p.id] && !(window.GAL || {})[p.id] ? `<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent([].concat(window.PH2[p.id])[0].replace(/ /g, '_'))}" target="_blank" rel="noopener">Wikimedia Commons</a>` : (window.PHC || {})[p.id] && window.PHC[p.id].length ? [...new Map(window.PHC[p.id].filter(c => c && c.by).map(c => [c.by + c.lic, c])).values()].slice(0, 3).map(c => (/^https:\/\//.test(c.src || '') ? `<a href="${esc(c.src)}" target="_blank" rel="noopener noreferrer">${esc(String(c.by).slice(0, 40))}</a>` : esc(String(c.by).slice(0, 40))) + (c.lic ? ', ' + esc(String(c.lic).slice(0, 20)) : '')).join(' · ') : 'Wikimedia Commons'}</p>` : ''}
     ${p.t ? `<div class="tip"><b>Совет</b> ${esc(p.t)}</div>` : ''}
     <div class="facts">
       ${p.h ? `<div><span>Время работы</span><b>${esc(hoursRu(p.h))}</b>${o === true ? '<em class="op">Открыто сейчас</em>' : o === false ? '<em class="cl">Сейчас закрыто</em>' : ''}</div>` : `<div><span>Время работы</span><b class="mut">нет данных — уточняйте по телефону</b></div>`}
