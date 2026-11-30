@@ -2309,9 +2309,15 @@ function landChunk(ci, cj) { const key = ci + ',' + cj; let a = LandF.m.get(key)
   const M = Map2D, C = LandF.C, N = LandF.N, x0 = ci * C, y0 = cj * C; const bb = [x0, y0, x0 + C, y0 + C];
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true }); const k = N / C;
   const path = arr => { g.beginPath(); for (const p of arr) { if (p.bb[2] < bb[0] || p.bb[0] > bb[2] || p.bb[3] < bb[1] || p.bb[1] > bb[3]) continue; const q = p.a; g.moveTo((q[0] - x0) * k, (q[1] - y0) * k); for (let i = 2; i < q.length; i += 2) g.lineTo((q[i] - x0) * k, (q[i + 1] - y0) * k); g.closePath(); } };
-  g.fillStyle = '#000'; path(M.land); g.fill(); g.globalCompositeOperation = 'destination-out'; path(M.lakes); g.fill();
+  g.fillStyle = '#000'; path(M.land); g.fill(); g.globalCompositeOperation = 'destination-out'; path(M.lakes); g.fill(); g.lineWidth = Math.max(1.5, .024 * k); g.lineJoin = 'round'; g.stroke(); // у воды остаётся свободный берег: люди, деревья и звери не стоят вплотную
   const d = g.getImageData(0, 0, N, N).data; a = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) a[i] = d[i * 4 + 3] > 127 ? 1 : 0;
   LandF.m.set(key, a); if (LandF.m.size > 400) LandF.m.delete(LandF.m.keys().next().value); return a; }
+// средняя ширина водоёма (км): узкие — это реки и каналы, им не положена широкая светлая кайма озера
+function lakeW(l) { if (l.w !== undefined) return l.w; const a = l.a, n = a.length; let A = 0, P = 0; for (let i = 0, j = n - 2; i < n; j = i, i += 2) { A += a[j] * a[i + 1] - a[i] * a[j + 1]; P += Math.hypot(a[i] - a[j], a[i + 1] - a[j + 1]); } return (l.w = P ? Math.abs(A) / P : 0); }
+// расстояние от точки до ближайшей воды (0 — в воде), не дальше max
+function waterDist(x, y, max) { let best = max; for (const L of Map2D.lakes) { const b = L.bb; if (x < b[0] - max || x > b[2] + max || y < b[1] - max || y > b[3] + max) continue; const a = L.a, n = a.length; let inside = false;
+    for (let i = 0, j = n - 2; i < n; j = i, i += 2) { const x1 = a[i], y1 = a[i + 1], x2 = a[j], y2 = a[j + 1]; if ((y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) inside = !inside; const dx = x2 - x1, dy = y2 - y1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1e-9))), d = Math.hypot(x - x1 - dx * t, y - y1 - dy * t); if (d < best) best = d; }
+    if (inside) return 0; } return best; }
 function isLandF(x, y) { const C = LandF.C, N = LandF.N; const ci = Math.floor(x / C), cj = Math.floor(y / C); const a = landChunk(ci, cj); const i = Math.min(N - 1, Math.floor((x / C - ci) * N)), j = Math.min(N - 1, Math.floor((y / C - cj) * N)); return a[j * N + i] === 1; }
 function nearWaterF(x, y, r) { if (!isLandF(x, y)) return true; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (!isLandF(x + Math.cos(a) * r, y + Math.sin(a) * r)) return true; } return false; }
 // ===== Все дороги OSM: подгружаются плитками 0.05° при приближении =====
@@ -2598,7 +2604,7 @@ function* renderTileGen(L, i, j, quick) {
         const [la0, ln0] = tileLL(z, tx, tyy), [la1, ln1] = tileLL(z, tx + 1, tyy + 1); const x0 = X(toX(ln0), toY(la0)), y0 = Y(toX(ln0), toY(la0)), x1 = X(toX(ln1), toY(la1)), y1 = Y(toX(ln1), toY(la1));
         g.drawImage(im, x0, y0, x1 - x0, y1 - y0); } }
     g.restore();
-    for (const l of M.lakes) { if (!inB(l.bb, 1)) continue; g.fillStyle = '#3BA7EE'; g.strokeStyle = '#BDEBFF'; g.lineWidth = Math.max(1.5, s * .05); g.beginPath(); poly(l.a); g.fill(); g.stroke(); }
+    for (const l of M.lakes) { if (!inB(l.bb, 1)) continue; g.fillStyle = '#3BA7EE'; g.strokeStyle = '#BDEBFF'; g.lineWidth = lakeW(l) < .06 ? Math.max(1, s * .006) : Math.max(1.5, s * .05); g.beginPath(); poly(l.a); g.fill(); g.stroke(); }
     yield;
     // дороги
     if (s > 0) {
@@ -3259,7 +3265,7 @@ GL.build = function () {
     for (let i = 0; i < 7; i++) { tg.lineStyle(.8 * k, glHex(glNC('#66B846'))); tg.beginFill(glHex(glNC(i % 2 ? '#74C94F' : '#82D45A'))); tg.moveTo(...P(0, 6 + i * 6.5)); tg.quadraticCurveTo(...P(40, i * 6.5 - 2), ...P(80, 6 + i * 6.5)); tg.lineTo(...P(80, 13 + i * 6.5)); tg.quadraticCurveTo(...P(40, 5 + i * 6.5), ...P(0, 13 + i * 6.5)); tg.closePath(); tg.endFill(); } }
   GL.L.terr.addChild(tg);
   // озёра
-  const lg = new PIXI.Graphics(); for (const l of M.lakes) { lg.lineStyle(.05, glHex(glNC('#BDEBFF'))); lg.beginFill(glHex(glNC('#3BA7EE'))); lg.drawPolygon(Array.from(l.a)); lg.endFill(); } GL.L.lakes.addChild(lg);
+  const lg = new PIXI.Graphics(); for (const l of M.lakes) { if (lakeW(l) < .06) lg.lineStyle({ width: .006, color: glHex(glNC('#BDEBFF')), alignment: 0 }); else lg.lineStyle(.05, glHex(glNC('#BDEBFF'))); lg.beginFill(glHex(glNC('#3BA7EE'))); lg.drawPolygon(Array.from(l.a)); lg.endFill(); } GL.L.lakes.addChild(lg);
   // вулканы — картинка из прежнего векторного рисунка, размер — на местности
   GL.volc = M.peaks.map(p => { const W = 420, H = Math.ceil(W * .62 * .97) + 4; const c = document.createElement('canvas'); c.width = W; c.height = H; const hk = Night.hookTile(c.getContext('2d')); drawVolcano(hk, W / 2, W * .62 * .62 + 2, W, p);
     const sp = new PIXI.Sprite(PIXI.Texture.from(c)); sp.anchor.set(.5, (W * .62 * .62 + 2) / H); sp.position.set(p.x, p.y); sp._p = p; GL.L.volc.addChild(sp); return sp; });
@@ -3356,6 +3362,7 @@ GLB.obj = i => ({ x: GLB.x[i], y: GLB.y[i], k: GLB.kind(i), v: GLB.v[i], fine: 1
 // атлас картинок зданий (одна текстура — все здания рисуются одним проходом)
 // здания, скрытые под картинками мест (место важнее — его картинка стоит на этом участке)
 GLB.markOff = function () { if (!GLB.ready || !Art.loaded) return; const off = GLB.off || (GLB.off = new Uint8Array(GLB.n)); off.fill(0); Place.foot = null; Place.buildFoot();
+  for (const L of Map2D.lakes) GLB.near(L.bb[0] - .06, L.bb[1] - .06, L.bb[2] + .06, L.bb[3] + .1, (i, x, y) => { const km = GLB.km(i); if (waterDist(x, y - km * .2, .08) < km * .45) off[i] = 1; }); // дома не стоят в воде и на самом берегу
   for (const g of Place.foot.values()) for (const f of g) { if (f._done) continue; f._done = 1; GLB.near(f.r[0] - .06, f.r[1] - .02, f.r[2] + .06, f.r[3] + .1, i => { const r = bodyRect(GLB.x[i], GLB.y[i], GLB.km(i)); if (r[0] < f.r[2] && r[2] > f.r[0] && r[1] < f.r[3] && r[3] > f.r[1]) off[i] = 1; }); }
   for (const g of Place.foot.values()) for (const f of g) f._done = 0; };
 GLB.update = function () { if (!GLB.ready) GLB.load(); };
