@@ -203,6 +203,29 @@ h4{margin:16px 0 6px;font-size:15px;font-weight:900}
 .radar .rsweep{position:absolute;left:50%;top:50%;width:50%;height:50%;transform-origin:0 0;background:conic-gradient(from 0deg,rgba(123,47,247,.35),transparent 70deg);animation:sweep 3s linear infinite;border-radius:0 100% 0 0}@keyframes sweep{to{transform:rotate(360deg)}}
 .rdot{position:absolute;width:34px;height:34px;margin:-17px;border:0;padding:0;background:none;cursor:pointer}.rdot .avi{width:34px;height:34px;display:block;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(34,22,58,.25)}
 .stamps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.stamp{border:2px dashed #D9D2E6;border-radius:14px;background:#fff;padding:12px 8px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:800 12px Nunito,sans-serif;color:#8a809c}.stamp.got{border-style:solid;border-color:#EC2D9A;color:#22163A;background:#FDE8EF;transform:rotate(-2deg)}.stamp span{font-size:11px;font-weight:700}
+
+/* ===== Полное меню: спокойнее и собраннее. Сведения одной стеклянной строкой, кнопки карты одной панелью ===== */
+#app:not(.compact) .pills{display:inline-flex;flex-wrap:nowrap;gap:0;align-self:flex-start;max-width:100%;overflow:hidden;border-radius:999px;background:rgba(34,22,58,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(20,10,60,.18)}
+#app:not(.compact) .pills .pillx{background:none!important;box-shadow:none!important;color:#fff!important;border:0;border-radius:0;height:30px;min-height:30px;padding:0 11px;font-size:12px;white-space:nowrap}
+#app:not(.compact) .pills .pillx+.pillx:not([hidden]){border-left:1px solid rgba(255,255,255,.22)}
+#app:not(.compact) .pills .pillx.hol{color:#FFD45A!important}
+#app:not(.compact) .chip{height:32px;background:rgba(255,255,255,.94);box-shadow:0 2px 8px rgba(20,10,60,.12)}
+#app:not(.compact) .chip.on{background:var(--ink)}
+#app:not(.compact) .side{gap:0;padding:4px;border-radius:28px;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 8px 22px rgba(20,10,60,.2)}
+#app:not(.compact) .side button{width:44px;height:44px;background:none;box-shadow:none}
+#app:not(.compact) .side button+button{border-top:1px solid rgba(34,22,58,.08);border-radius:0}
+#app:not(.compact) .side button.on{background:var(--vio);border-radius:50%;border-top-color:transparent}
+#app:not(.compact) .side #btnLocate{background:var(--vio);border-radius:50%;border-top:0;margin-top:4px}
+#app:not(.compact) .side #btnLocate svg path{fill:#fff}
+@media (pointer:coarse){#app:not(.compact) #btnZoomIn,#app:not(.compact) #btnZoomOut{display:none}}
+/* раздел «Ещё» */
+.mgrp{margin:14px 0 6px;font:900 11px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a809c}
+.mlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mi{display:flex;align-items:center;gap:10px;text-align:left;border:0;border-radius:18px;background:#F6F2FB;padding:10px;cursor:pointer;min-height:60px;font-family:inherit;color:var(--ink)}
+.mi i{flex:0 0 38px;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--c,#7B2FF7)}
+.mi i svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mi b{display:block;font-size:13.5px;line-height:1.15}.mi span{display:block;font-size:11px;font-weight:700;color:#7a708c;line-height:1.2;margin-top:2px}
+.mi.red{background:#FFE9EC}.mi.wide{grid-column:1/-1}
 </style>
 <div id="app">
 <canvas id="map" aria-label="Иллюстрированная карта Бали"></canvas>
@@ -4584,22 +4607,31 @@ App.drawPeople = function (c, now) {
 // ===== Ещё =====
 function openMore() {
   const n = baliNow(); const st = sunTimes(new Date());
+  const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const mi = (act, col, d, t, sub, cls = '', extra = '') => `<button class="mi ${cls}" data-act="${act}" ${extra} style="--c:${col}"><i>${ic(d)}</i><div><b>${t}</b><span>${sub}</span></div></button>`;
   openSheet('more', `<div class="sh-h"><h3>Полезное</h3><p class="mut">Сейчас на Бали ${fmtMin(n.min)} · восход ${fmtMin(st.rise)} · закат ${fmtMin(st.set)}</p></div>
-    <div class="tiles">
-      <button class="tile" data-act="flights" data-d="dep"><b>Табло аэропорта</b><span>Вылеты и прилёты DPS, самолёты на карте</span></button>
-      <button class="tile" data-act="weather"><b>Погода по районам</b><span>Где солнце, а где ливень</span></button>
-      <button class="tile red" data-act="sos"><b>SOS</b><span>Экстренные номера, ближайшая больница</span></button>
-      <button class="tile" data-act="sun"><b>Закат и рассвет</b><span>Время и лучшие точки</span></button>
-      <button class="tile" data-act="money"><b>Деньги</b><span>Калькулятор рупий, обмен без обмана</span></button>
-      <button class="tile" data-act="prices"><b>Сколько стоит</b><span>Ориентир цен на острове</span></button>
-      <button class="tile" data-act="phrases"><b>Разговорник</b><span>20 фраз на индонезийском</span></button>
-      <button class="tile" data-act="favs"><b>Избранное</b><span>${Map2D.favs.size} мест</span></button>
-      <button class="tile" data-act="radar"><b>Кто рядом</b><span>Люди в радиусе 1 км и их «о себе»</span></button>
-      <button class="tile" data-act="stamps"><b>Мои штампы</b><span>${(App.stamps || []).length} из ${App.districts.length} районов</span></button>
-      <button class="tile" data-act="profile"><b>Моя анкета</b><span>Внешность, имя, приватность</span></button>
-      <button class="tile" data-act="about"><b>О карте</b><span>Источники данных и подсказки</span></button>
+    <div class="mlist">${mi('sos', '#E5484D', 'M12 5v14M5 12h14', 'SOS', 'Экстренные номера, ближайшая больница', 'red wide')}</div>
+    <div class="mgrp">Сейчас на острове</div>
+    <div class="mlist">
+      ${mi('weather', '#0EA5E9', 'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.3A4.5 4.5 0 0 1 17 18z', 'Погода', 'Где солнце, а где ливень')}
+      ${mi('sun', '#F59E0B', 'M4 17h16M7 17a5 5 0 0 1 10 0M12 5v3M5.5 8.5l2 2M18.5 8.5l-2 2', 'Закат и рассвет', 'Время и лучшие точки')}
+      ${mi('flights', '#6366F1', 'M3 13l18-8-5 15-4-6z', 'Аэропорт', 'Вылеты и прилёты DPS', '', 'data-d="dep"')}
+      ${mi('radar', '#EC2D9A', 'M12 4a8 8 0 1 0 8 8M12 9a3 3 0 1 0 3 3M12 12l6-6', 'Кто рядом', 'Люди в радиусе 1 км')}
     </div>
-    <h4>Ближайшее ко мне</h4>
+    <div class="mgrp">Справочник</div>
+    <div class="mlist">
+      ${mi('money', '#10B981', 'M4 7h16v10H4zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', 'Деньги', 'Калькулятор рупий, обмен')}
+      ${mi('prices', '#14B8A6', 'M4 12V5h7l9 9-7 7zM8.500 8.500h.01', 'Сколько стоит', 'Ориентир цен на острове')}
+      ${mi('phrases', '#8B5CF6', 'M4 5h16v11H9l-5 4z', 'Разговорник', '20 фраз на индонезийском', 'wide')}
+    </div>
+    <div class="mgrp">Моё</div>
+    <div class="mlist">
+      ${mi('favs', '#F59E0B', 'M12 4l2.500 5 5.500.8-4 3.900.9 5.500-4.900-2.600-4.900 2.600.9-5.500-4-3.900 5.500-.8z', 'Избранное', Map2D.favs.size + ' мест')}
+      ${mi('stamps', '#EC2D9A', 'M6 4h12v16H6zM9 9h6M9 13h6', 'Мои штампы', (App.stamps || []).length + ' из ' + App.districts.length + ' районов')}
+      ${mi('profile', '#7B2FF7', 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 8 0 0 1 16 0', 'Моя анкета', 'Персонаж, имя, приватность')}
+      ${mi('about', '#64748B', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v6M12 7.500h.01', 'О карте', 'Источники и подсказки')}
+    </div>
+    <div class="mgrp">Ближайшее ко мне</div>
     <div class="row-btns">${[['pharmacy', 'Аптека'], ['health', 'Клиника'], ['money', 'Банкомат'], ['mini', 'Минимаркет'], ['transport', 'Заправка/транспорт'], ['cafe', 'Кофе'], ['warung', 'Варунг'], ['beach', 'Пляж']].map(([c, t]) => `<button class="btn sm" data-act="nearest" data-cat="${c}">${t}</button>`).join('')}</div>`);
 }
 function openFlights(dir) {
