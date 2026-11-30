@@ -236,6 +236,37 @@ h4{margin:16px 0 6px;font-size:15px;font-weight:900}
 .mi i svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .mi b{display:block;font-size:13.5px;line-height:1.15}.mi span{display:block;font-size:11px;font-weight:700;color:#7a708c;line-height:1.2;margin-top:2px}
 .mi.red{background:#FFE9EC}.mi.wide{grid-column:1/-1}
+/* сообщество: объявления, калькулятор, план дня, заведения */
+.bdtabs{overflow-x:auto;scrollbar-width:none;gap:2px}
+.bdtabs::-webkit-scrollbar{display:none}
+.bdtabs button{flex:1 0 auto;padding:0 6px;font-size:11.8px}
+.bdc{background:#F6F2FB;border-radius:18px;padding:12px;margin:8px 0;border-left:4px solid var(--c,#7B2FF7)}
+.bdh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bdh em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--mut);white-space:nowrap}
+.bdt{display:block;margin:8px 0 2px;font-size:15px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.bdx{margin:4px 0;font-size:13.5px;font-weight:700;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+.bdf{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px;margin:6px 0}
+.bdf span{color:var(--mut);font-weight:800}
+.bdf b{overflow-wrap:anywhere}
+.bdc .mut.sm{margin:6px 0 0}
+.bdc .row-btns{margin:8px 0 0;gap:6px}
+.bdbox{background:#E7F7EE;border-radius:18px;padding:4px 12px 8px;margin:10px 0}
+.bdbox h4{margin:8px 0 4px}
+.bdbox .board{margin:4px 0}
+.bdrow{border:0;width:100%;text-align:left;cursor:pointer;font-family:inherit;color:inherit}
+.bdrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdsug .li{background:var(--cream);margin:2px 0}
+.bdempty{text-align:center;padding:18px 8px}
+.frrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.frtab{display:grid;grid-template-columns:minmax(0,1fr) 88px 88px;gap:6px 8px;align-items:center;font-size:12.5px;font-weight:800}
+.frtab .inp.sm{width:100%;margin:0}
+.frtab b{text-align:center;font-size:12px;color:var(--mut)}
+.li.dpli>i{display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:900;font-size:14px}
+.qrbox{display:flex;flex-direction:column;align-items:center;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px;margin:8px 0}
+.qrbox canvas{width:220px;height:220px;max-width:100%}
+.qrbox p:empty{display:none}
+.qrurl{overflow-wrap:anywhere;text-align:center}
+.vprog.bdpromo{background:#FFE4EF}
 </style>
 <div id="app">
 <canvas id="map" aria-label="Иллюстрированная карта Бали"></canvas>
@@ -4051,7 +4082,7 @@ Net.startMqtt = function () {
         Net.mqs.push(cl); if (!Net.mq) Net.mq = cl;
         cl.on('connect', () => {
           Net.status = 'online'; Net.onStatus();
-          cl.subscribe([Net.topicBase + '/p/+', Net.topicBase + '/dm/' + id, Net.topicBase + '/chat', Net.topicBase + '/wave/' + id]);
+          cl.subscribe([Net.topicBase + '/p/+', Net.topicBase + '/dm/' + id, Net.topicBase + '/chat', Net.topicBase + '/wave/' + id]); try { Board.onConnect(cl); } catch (e) {}
           Net.publish();
         });
         cl.on('close', () => { if (!Net.room && !Net.mqs.some(c => c.connected)) { Net.status = 'offline'; Net.onStatus(); } });
@@ -4060,6 +4091,7 @@ Net.startMqtt = function () {
           const s = buf.toString(); const parts = topic.split('/'); const kind = parts[3];
           if (kind === 'p') { const pid = parts[4]; if (pid === id) return; if (!s) { const cur = Net.peers.get(pid); if (cur && cur.src === 'mqtt' && Date.now() - cur.ts > 5000) Net.peers.delete(pid); Net.onPeers(); return; }
             try { const u = JSON.parse(s); if (!u || u.id !== pid) return; if (Date.now() - (u.ts || 0) > 150000) return; const cur = Net.peers.get(pid); if (cur && cur.ts > u.ts) return; Net.upd(pid, { ...sanitizePeer(u), src: 'mqtt', ts: u.ts }); Net.onPeers(); } catch (e) {} return; }
+          if (kind === 'b') { try { Board.onMsg(parts[4], s); } catch (e) {} return; }
           try { const d = JSON.parse(s); Net.gotMsg(kind === 'dm' ? 'dm' : kind === 'wave' ? 'wave' : 'chat', d); } catch (e) {}
         });
       } catch (e) {}
@@ -4136,7 +4168,7 @@ function boot() {
   if (me && me.id) { startAs(me); } else Promise.race([artP, new Promise(r => setTimeout(r, 6000))]).then(showOnboarding);
   // ссылка с точкой ?lat=&lng=&z=
   const q = new URLSearchParams(location.search); if (q.get('lat')) setTimeout(() => flyTo(+q.get('lat'), +q.get('lng'), +q.get('z') || 120), 600);
-  if (q.get('place')) setTimeout(() => { const p = Map2D.poiById.get(q.get('place')); if (p) openPlace(p); }, 700);
+  const qp = q.get('p') || q.get('place'); if (qp) setTimeout(() => { const p = Map2D.poiById.get(qp); if (p) { openPlace(p); flyToScreenSafe(p.y, p.x, Math.max(Map2D.s, 160)); } }, 700);
 }
 
 // ===== Анкета =====
@@ -4501,7 +4533,7 @@ function openPlace(p) {
       ${p.p ? `<div><span>Стоимость</span><b>${esc(p.p)}</b></div>` : ''}
       ${p.lv ? `<div><span>Уровень</span><b>${esc(p.lv)}</b></div>` : ''}${p.se ? `<div><span>Сезон</span><b>${esc(p.se)}</b></div>` : ''}
     </div>
-    ${Venues.block(p)}
+    ${Venues.block(p)}${placePromo(p)}
     ${p.s && p.s.length ? `<div class="svc">${p.s.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
     <div class="row-btns">
       <button class="btn primary" data-act="routeto" data-lat="${p.y}" data-lng="${p.x}" data-name="${esc(p.n)}">Маршрут</button>
@@ -4513,7 +4545,7 @@ function openPlace(p) {
       <button class="btn ghost" data-act="share" data-id="${p.id}">Поделиться</button>
       <a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${p.y},${p.x}">Google Maps</a>
     </div>
-    ${k.phone ? `<p class="mut sm">Телефон: ${esc(k.phone)}</p>` : ''}
+    ${k.phone ? `<p class="mut sm">Телефон: ${esc(k.phone)}</p>` : ''}${placeFeat(p)}
     ${nearby.length ? `<h4>Рядом</h4><div class="list">${nearby.map(q => `<button class="li" data-act="place" data-id="${q.id}"><i style="background:${CATS[q.c].col}"></i><b>${esc(q.nr && q.r <= 2 ? q.nr : q.n)}</b><span>${esc(q.sub || CATS[q.c].short)} · ${fmtKm(kmBetween(p.y, p.x, q.y, q.x))}</span></button>`).join('')}</div>` : ''}
     <p class="mut sm">Данные: исследование и OpenStreetMap. Цены и часы могут меняться — перед поездкой лучше уточнить.</p>
   `);  gRating(p);
@@ -4606,7 +4638,7 @@ async function buildRoute(t) {
   const n = baliNow(); let tj = 0, tn = 0; for (let i = 0; i < pts.length; i += Math.max(1, Math.floor(pts.length / 40))) { tj += trafficLevel(toX(pts[i][1]), toY(pts[i][0]), 3); tn++; } const jam = tn ? tj / tn : 0; const rush = jam > .25;
   if (mode === 'bike') min = min * (.85 + jam * .6) + 3; if (mode === 'car') min = min * (1.25 + jam * 1.2) + 4;
   const price = mode === 'car' ? `≈ IDR ${(Math.round((15000 + km * 6500) / 1000) * 1000).toLocaleString('ru-RU')} на Grab/Gojek (машина)` : mode === 'bike' ? `≈ IDR ${(Math.round((10000 + km * 2800) / 1000) * 1000).toLocaleString('ru-RU')} на байк-такси Gojek/Grab` : '';
-  Map2D.route = { pts, approx };
+  Map2D.route = { pts, approx, km, min };
   App.routeShort = (min < 60 ? Math.round(min) + ' мин' : Math.floor(min / 60) + ' ч ' + Math.round(min % 60) + ' мин') + ' · ' + fmtKm(km); updRouteBar();
   App.routeInfo = `<div class="route-sum"><b>${min < 60 ? Math.round(min) + ' мин' : Math.floor(min / 60) + ' ч ' + Math.round(min % 60) + ' мин'}</b><span>${fmtKm(km)}${rush && mode !== 'foot' ? (jam > .5 ? ' · пробки' : ' · плотно') : ''}</span></div>${price ? `<p class="mut">${price}</p>` : ''}${approx ? '<p class="mut sm">Сервис маршрутов недоступен — показано примерно, по прямой с поправкой на дороги. Для точной навигации откройте Google.</p>' : '<p class="mut sm">Маршрут по дорогам OpenStreetMap. Время — с поправкой на балийский трафик.</p>'}`;
   openRoutePlanner(t);
@@ -4649,6 +4681,7 @@ function sheetClick(e) {
   else if (a === 'weather') openWeather();
   else if (a === 'sos') openSOS();
   else if (a === 'money') openMoney();
+  else if (featAct(a, b)) {}
   else if (a === 'phrases') openPhrases();
   else if (a === 'prices') openPrices();
   else if (a === 'sun') openSun();
@@ -4671,7 +4704,7 @@ function nearest(cat) {
   if (best) { openPlace(best); flyToScreenSafe(best.y, best.x, Math.max(Map2D.s, 120)); }
 }
 async function shareText(title, text, url, p) {
-  const u = p ? location.href.split('?')[0] + '?place=' + encodeURIComponent(p.id) : url;
+  const u = p ? placeUrl(p) : url;
   try { if (navigator.share) { await navigator.share({ title, text, url: u }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(text + ' ' + u); toast('Ссылка скопирована'); } catch (e) { toast(u); }
 }
@@ -4761,6 +4794,426 @@ App.drawPeople = function (c, now) {
   }
 };
 
+// ===== Сообщество: объявления (Board), калькулятор поездки (Fare), план дня (DayPlan), лист для заведения =====
+const BD_KINDS = {
+  ride: { ru: 'Нужна поездка', tab: 'ride', col: '#0EA5E9', ttl: 2 * 36e5 },
+  driver: { ru: 'Водитель свободен', tab: 'driver', col: '#334155', ttl: 4 * 36e5 },
+  job: { ru: 'Вакансия', tab: 'job', col: '#10B981', ttl: 14 * 864e5 },
+  cv: { ru: 'Ищу работу', tab: 'job', col: '#8B5CF6', ttl: 14 * 864e5 },
+  promo: { ru: 'Акция заведения', tab: 'promo', col: '#EC2D9A', ttl: 48 * 36e5 },
+  mate: { ru: 'Ищу компанию', tab: 'mate', col: '#F59E0B', ttl: 24 * 36e5 },
+};
+// поля вида: [ключ, тип, макс. длина или диапазон]
+const BD_X = {
+  ride: [['from', 's', 80], ['to', 's', 80], ['tlat', 'lat'], ['tlng', 'lng'], ['when', 's', 40], ['pax', 'i', 1, 8], ['price', 'i', 0, 1e7], ['km', 'f', 0, 300], ['ct', 'ct']],
+  driver: [['veh', 'e', ['bike', 'car']], ['area', 's', 60], ['rate', 'i', 0, 1e5], ['langs', 's', 60], ['ct', 'ct']],
+  job: [['role', 's', 60], ['where', 's', 80], ['pay', 's', 60], ['sched', 's', 60], ['ct', 'ct']],
+  cv: [['role', 's', 60], ['exp', 's', 80], ['area', 's', 60], ['ct', 'ct']],
+  promo: [['until', 'i', 0, 9e15], ['ct', 'ct']],
+  mate: [['where', 's', 80], ['when', 's', 40], ['ct', 'ct']],
+};
+const BD_TABS = [['all', 'Все'], ['ride', 'Поездки'], ['driver', 'Водители'], ['job', 'Работа'], ['promo', 'Акции'], ['mate', 'Компания']];
+// контакт: только ник Telegram или номер WhatsApp; хранится как tg:ник или wa:цифры
+function bdContact(v) {
+  if (typeof v !== 'string') return '';
+  let s = v.trim().slice(0, 60);
+  if (/^tg:[A-Za-z][A-Za-z0-9_]{4,31}$/.test(s) || /^wa:\d{8,15}$/.test(s)) return s;
+  s = s.replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me)\//i, '@');
+  if (/^@?[A-Za-z][A-Za-z0-9_]{4,31}$/.test(s)) return 'tg:' + s.replace(/^@/, '');
+  if (/^(https?:\/\/)?(wa\.me|api\.whatsapp\.com)\//i.test(s)) s = s.replace(/^.*?(wa\.me|api\.whatsapp\.com)\/(send\?phone=)?/i, '');
+  if (/^\+?[\d\s()-]{8,22}$/.test(s)) { const d = s.replace(/\D/g, ''); if (d.length >= 8 && d.length <= 15) return 'wa:' + d; }
+  return '';
+}
+function bdContactLink(c) {
+  const m = /^(tg|wa):([A-Za-z0-9_]+)$/.exec(c || ''); if (!m) return '';
+  return m[1] === 'tg' ? `<a class="btn sm" target="_blank" rel="noopener noreferrer" href="https://t.me/${esc(m[2])}">Telegram @${esc(m[2])}</a>` : `<a class="btn sm" target="_blank" rel="noopener noreferrer" href="https://wa.me/${esc(m[2])}">WhatsApp +${esc(m[2])}</a>`;
+}
+const fmtIdr = v => 'IDR ' + Math.round(v).toLocaleString('ru-RU');
+function fmtLeft(ms) { const m = Math.max(1, Math.round(ms / 60e3)); if (m < 60) return m + ' мин'; const h = Math.floor(m / 60); if (h < 48) return h + ' ч' + (m % 60 && h < 10 ? ' ' + (m % 60) + ' мин' : ''); return Math.round(h / 24) + ' ' + plural(Math.round(h / 24), 'день', 'дня', 'дней'); }
+function fmtAgo(ts) { const m = Math.round((Date.now() - ts) / 60e3); return m < 1 ? 'только что' : m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'; }
+function baliClock(ts) { const d = new Date(ts + 8 * 36e5); const today = baliNow().ymd, ymd = d.toISOString().slice(0, 10); return (ymd === today ? '' : fmtDate(ymd) + ' ') + fmtMin(d.getUTCHours() * 60 + d.getUTCMinutes()); }
+function placeName(p) { return p ? (p.nr && p.r <= 2 ? p.nr : p.n) : ''; }
+function placeUrl(p) { return location.origin + location.pathname + '?p=' + encodeURIComponent(p.id); }
+function myPos() { return Map2D.me ? (Me.x !== null ? Me.pos() : Map2D.me) : null; }
+function poiFind(q, n = 6) {
+  q = String(q || '').trim().toLowerCase(); if (q.length < 2) return [];
+  const out = []; for (const p of Map2D.pois) { const a = (p.n || '').toLowerCase(), b = (p.nr || '').toLowerCase(); const i = Math.min(a.indexOf(q) < 0 ? 99 : a.indexOf(q), b.indexOf(q) < 0 ? 99 : b.indexOf(q)); if (i < 99) out.push([i === 0 ? 0 : 1, p.r || 5, p]); }
+  return out.sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, n).map(x => x[2]);
+}
+function copyText(t, okMsg) { try { navigator.clipboard.writeText(t).then(() => toast(okMsg || 'Скопировано'), () => toast(t, 6000)); } catch (e) { toast(t, 6000); } }
+function loadScriptOnce(src, test) {
+  if (test()) return Promise.resolve(true);
+  return new Promise(res => { const sc = document.createElement('script'); sc.src = src; sc.onload = () => res(test()); sc.onerror = () => { sc.remove(); res(false); }; document.head.appendChild(sc); setTimeout(() => res(test()), 12000); });
+}
+
+const Board = { items: new Map(), tab: 'all', form: null, rt: 0 };
+Board.my = () => LS.get('bd_my', []);
+Board.saveMy = L => LS.set('bd_my', L);
+// строгая проверка любого объявления: и чужого из сети, и своего перед отправкой
+Board.clean = function (o, topicId) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  if (typeof o.id !== 'string' || !/^b[a-z0-9]{6,20}$/.test(o.id) || (topicId && o.id !== topicId)) return null;
+  const K = typeof o.k === 'string' && Object.prototype.hasOwnProperty.call(BD_KINDS, o.k) ? BD_KINDS[o.k] : null; if (!K) return null;
+  const now = Date.now(), ts = +o.ts, exp = +o.exp;
+  if (!isFinite(ts) || !isFinite(exp) || exp <= now || ts > now + 10 * 60e3 || exp <= ts || exp > ts + K.ttl + 60e3) return null;
+  const by = o.by && typeof o.by === 'object' ? o.by : null; if (!by || typeof by.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(by.id)) return null;
+  const str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000B-\u001F\u007F‪-‮⁦-⁩]/g, '').trim().slice(0, n) : '';
+  let lat = null, lng = null; if (typeof o.lat === 'number' && typeof o.lng === 'number' && inBali(o.lat, o.lng)) { lat = +o.lat.toFixed(5); lng = +o.lng.toFixed(5); }
+  const pid = typeof o.pid === 'string' && o.pid.length <= 40 && Map2D.poiById.has(o.pid) ? o.pid : '';
+  const xi = o.x && typeof o.x === 'object' && !Array.isArray(o.x) ? o.x : {}; if (Object.keys(xi).length > 12) return null;
+  const x = {};
+  for (const [k, t, a, b] of BD_X[o.k]) { const v = xi[k]; if (v == null) continue;
+    if (t === 's') { const s = str(v, a); if (s) x[k] = s; }
+    else if (t === 'i' || t === 'f') { if (typeof v === 'number' && isFinite(v) && v >= a && v <= b) x[k] = t === 'i' ? Math.round(v) : Math.round(v * 10) / 10; }
+    else if (t === 'e') { if (a.includes(v)) x[k] = v; }
+    else if (t === 'lat' || t === 'lng') { if (typeof v === 'number' && isFinite(v)) x[k] = +v.toFixed(5); }
+    else if (t === 'ct') { const c = bdContact(v); if (c) x[k] = c; } }
+  if (o.k === 'ride' && !(x.tlat != null && x.tlng != null && inBali(x.tlat, x.tlng))) { delete x.tlat; delete x.tlng; }
+  const p = { id: o.id, k: o.k, t: str(o.t, 300), by: { id: by.id, name: str(by.name, 30) || 'Гость' }, ts, exp, lat, lng, pid, x };
+  if (by.av && typeof by.av === 'object') try { p.by.av = sanitizePeer({ av: by.av }).av; } catch (e) {}
+  if (o.k === 'promo') { if (!pid || !p.t) return null; if (x.until && x.until < exp) p.exp = Math.max(now + 60e3, x.until); }
+  if ((o.k === 'ride' || o.k === 'driver') && lat == null) return null;
+  if (o.k === 'ride' && !x.to && x.tlat == null) return null;
+  if (o.k === 'job' && !x.role) return null; if (o.k === 'cv' && !x.role) return null;
+  if (o.k === 'mate' && !x.where && !p.t) return null;
+  if (pid && lat == null) { const q = Map2D.poiById.get(pid); p.lat = q.y; p.lng = q.x; }
+  return p;
+};
+Board.pub = function (p) { for (const cl of Net.mqs) try { if (cl.connected) cl.publish(Net.topicBase + '/b/' + p.id, JSON.stringify(p), { retain: true, qos: 0 }); } catch (e) {} };
+Board.unpub = function (id) { for (const cl of Net.mqs) try { if (cl.connected) cl.publish(Net.topicBase + '/b/' + id, '', { retain: true, qos: 0 }); } catch (e) {} };
+// при каждом подключении: переиздать свои живые объявления, снять просроченные
+Board.onConnect = function (cl) {
+  try { cl.subscribe(Net.topicBase + '/b/+'); } catch (e) {}
+  const now = Date.now(), L = Board.my(), keep = [];
+  for (const p of L) { try { if (p.exp > now) { keep.push(p); cl.publish(Net.topicBase + '/b/' + p.id, JSON.stringify(p), { retain: true, qos: 0 }); } else cl.publish(Net.topicBase + '/b/' + p.id, '', { retain: true, qos: 0 }); } catch (e) {} }
+  if (keep.length !== L.length) Board.saveMy(keep);
+};
+Board.onMsg = function (id, s) {
+  if (typeof id !== 'string' || id.length > 30) return;
+  const me = App.me && App.me.id;
+  if (!s) { const cur = Board.items.get(id); if (cur && cur.by.id !== me) { Board.items.delete(id); Board.changed(); } return; }
+  if (s.length > 4000) return;
+  let o; try { o = JSON.parse(s); } catch (e) { return; }
+  const p = Board.clean(o, id); if (!p || p.by.id === me) return;
+  const cur = Board.items.get(id); if (cur && (cur.by.id !== p.by.id || cur.ts > p.ts)) return; // чужой id не перезаписываем
+  Board.items.set(id, p);
+  if (Board.items.size > 300) { const L = [...Board.items.values()].sort((a, b) => a.ts - b.ts); for (let i = 0; i < L.length - 300; i++) Board.items.delete(L[i].id); }
+  Board.changed();
+};
+Board.changed = function () { clearTimeout(Board.rt); Board.rt = setTimeout(() => { if (App.sheet === 'board') Board.render(); }, 600); };
+Board.all = function () { const now = Date.now(); const L = Board.my().filter(p => p.exp > now); for (const p of Board.items.values()) if (p.exp > now) L.push(p); return L; };
+Board.forPlace = (pid, k) => Board.all().filter(p => p.pid === pid && p.k === k);
+Board.add = function (raw) {
+  const now = Date.now(), my = Board.my().filter(p => p.exp > now);
+  const ex = raw.id ? my.find(p => p.id === raw.id) : null;
+  if (!ex && my.length >= 5) { toast('Можно держать не больше 5 своих объявлений. Удалите старое.'); return null; }
+  const m = App.me || {}; const o = { ...raw, id: raw.id || 'b' + Math.random().toString(36).slice(2, 12).padEnd(10, '0'), ts: now, by: { id: m.id || 'me', name: m.name || 'Гость', av: m.av } };
+  o.exp = Math.min(raw.exp || now + BD_KINDS[o.k].ttl, now + BD_KINDS[o.k].ttl);
+  const p = Board.clean(o); if (!p) return null;
+  Board.saveMy([p, ...my.filter(q => q.id !== p.id)]); Board.pub(p); return p;
+};
+Board.del = function (id) { Board.saveMy(Board.my().filter(p => p.id !== id)); Board.unpub(id); };
+// режим водителя: держит объявление driver на моей позиции
+Board.drv = () => LS.get('bd_drv', { on: false });
+Board.tick = function () {
+  const now = Date.now(); const L = Board.my(); const live = L.filter(p => p.exp > now); if (live.length !== L.length) { for (const p of L) if (p.exp <= now) Board.unpub(p.id); Board.saveMy(live); }
+  for (const [k, p] of Board.items) if (p.exp <= now) Board.items.delete(k);
+  const d = Board.drv(); if (!d.on) return; const P = myPos(); if (!P) return;
+  const cur = live.find(p => p.k === 'driver');
+  if (cur && now - cur.ts < 120e3) return;
+  if (cur && kmBetween(cur.lat, cur.lng, P.lat, P.lng) < .3 && cur.exp - now > 30 * 60e3) return;
+  Board.add({ id: cur ? cur.id : undefined, k: 'driver', t: d.t || '', lat: P.lat, lng: P.lng, x: { veh: d.veh || 'bike', area: districtOf(P.lat, P.lng), rate: d.rate || undefined, langs: d.langs || undefined, ct: d.ct || undefined } });
+  if (App.sheet === 'board') Board.render();
+};
+setInterval(() => { try { Board.tick(); } catch (e) {} }, 30000);
+Board.title = function (p) { const x = p.x, q = p.pid ? Map2D.poiById.get(p.pid) : null;
+  if (p.k === 'ride') return (x.from || 'Моя точка') + ' → ' + (x.to || 'точка на карте');
+  if (p.k === 'driver') return (x.veh === 'car' ? 'Авто' : 'Байк') + (x.area ? ', ' + x.area : '');
+  if (p.k === 'job') return x.role + (x.where ? ', ' + x.where : q ? ', ' + placeName(q) : '');
+  if (p.k === 'cv') return x.role + (x.area ? ', ' + x.area : '');
+  if (p.k === 'promo') return placeName(q);
+  return x.where || 'Компания';
+};
+Board.card = function (p) {
+  const K = BD_KINDS[p.k], x = p.x, me = App.me && p.by.id === App.me.id, P = myPos(), now = Date.now();
+  const rows = [];
+  if (p.k === 'ride') { if (x.when) rows.push(['Когда', x.when]); if (x.pax) rows.push(['Человек', x.pax]); if (x.price) rows.push(['Цена', fmtIdr(x.price)]); if (x.km) rows.push(['Путь', fmtKm(x.km)]); }
+  if (p.k === 'driver') { if (x.rate) rows.push(['Тариф', fmtIdr(x.rate) + ' за км']); if (x.langs) rows.push(['Языки', x.langs]); }
+  if (p.k === 'job') { if (x.pay) rows.push(['Оплата', x.pay]); if (x.sched) rows.push(['График', x.sched]); }
+  if (p.k === 'cv') { if (x.exp) rows.push(['Опыт', x.exp]); }
+  if (p.k === 'promo' && x.until) rows.push(['Действует до', baliClock(Math.min(x.until, p.exp))]);
+  if (p.k === 'mate' && x.when) rows.push(['Когда', x.when]);
+  const dist = P && p.lat != null ? fmtKm(kmBetween(P.lat, P.lng, p.lat, p.lng)) + ' от вас' : '';
+  return `<div class="bdc" style="--c:${K.col}"><div class="bdh"><span class="tag" style="background:${K.col}">${K.ru}</span><em>ещё ${fmtLeft(p.exp - now)}</em></div>
+    <b class="bdt">${esc(Board.title(p))}</b>${p.t ? `<p class="bdx">${esc(p.t)}</p>` : ''}
+    ${rows.length ? `<div class="bdf">${rows.map(([a, b]) => `<span>${esc(a)}</span><b>${esc(b)}</b>`).join('')}</div>` : ''}
+    <p class="mut sm">${esc(me ? 'Вы' : p.by.name)} · ${fmtAgo(p.ts)}${dist ? ' · ' + dist : ''}</p>
+    <div class="row-btns">${p.lat != null ? `<button class="btn sm" data-act="bdmap" data-id="${esc(p.id)}">На карте</button>` : ''}${!me ? `<button class="btn sm primary" data-act="bdchat" data-id="${esc(p.id)}">Написать</button>` : ''}${bdContactLink(x.ct)}${me ? `<button class="btn sm ghost" data-act="bddel" data-id="${esc(p.id)}">Удалить</button>` : ''}</div></div>`;
+};
+Board.get = id => Board.all().find(p => p.id === id);
+Board.html = function () {
+  const P = myPos(), now = Date.now(), d = Board.drv(), tab = Board.tab;
+  const dist = p => P && p.lat != null ? kmBetween(P.lat, P.lng, p.lat, p.lng) : 50;
+  let L = Board.all().filter(p => tab === 'all' || BD_KINDS[p.k].tab === tab);
+  L.sort((a, b) => (dist(a) + (now - a.ts) / 36e5 * 2) - (dist(b) + (now - b.ts) / 36e5 * 2)); // ближе и новее выше
+  const rides = Board.all().filter(p => p.k === 'ride');
+  let top = '';
+  if (d.on) {
+    const near = rides.filter(p => !App.me || p.by.id !== App.me.id).sort((a, b) => dist(a) - dist(b)).slice(0, 5);
+    const n = baliNow(), dow = n.dow === 0 ? 7 : n.dow;
+    const arr = (App.flights || []).filter(f => f.dir === 'arr' && (!f.days || f.days === 'daily' || String(f.days).split(',').map(Number).includes(dow))).map(f => { const [h, m] = String(f.time).split(':').map(Number); let dd = h * 60 + m - n.min; if (dd < -720) dd += 1440; return { f, dd }; }).filter(o => o.dd >= 0 && o.dd <= 60).sort((a, b) => a.dd - b.dd);
+    const byD = {}; for (const p of rides) { const k = districtOf(p.lat, p.lng); byD[k] = (byD[k] || 0) + 1; }
+    const dl = Object.entries(byD).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    top = `<div class="bdbox"><h4>Заявки рядом</h4>${near.length ? `<div class="board">${near.map(p => `<button class="fl wide bdrow" data-act="bdgo" data-id="${esc(p.id)}"><span>${esc(Board.title(p))}${p.x.price ? ' · ' + fmtIdr(p.x.price) : ''}</span><b>${P ? fmtKm(dist(p)) : ''}</b></button>`).join('')}</div>` : '<p class="mut">Пока заявок на поездку нет. Ваше объявление «Водитель свободен» видят пассажиры.</p>'}
+      <h4>Где сейчас спрос</h4>${arr.length ? `<p class="mut">Прилёты в аэропорт DPS за ближайший час: <b>${arr.length}</b> ${plural(arr.length, 'рейс', 'рейса', 'рейсов')}</p><div class="board">${arr.slice(0, 5).map(o => `<div class="fl wide"><span>${esc(o.f.time)} · ${esc(o.f.city_ru || o.f.city || '')}</span><b>${esc(o.f.flight || '')}</b></div>`).join('')}</div>` : '<p class="mut">В ближайший час прилётов по расписанию нет.</p>'}
+      ${dl.length ? `<p class="mut">Заявки на поездку по районам: ${dl.map(([k, v]) => esc(k) + ' ' + v).join(', ')}</p>` : '<p class="mut">Активных заявок по районам пока нет.</p>'}</div>`;
+  }
+  const empty = { all: 'Объявлений пока нет. Добавьте первое: поездку, вакансию, акцию или поиск компании.', ride: 'Сейчас никто не ищет поездку. Нужна машина или байк? Добавьте заявку.', driver: 'Свободных водителей пока нет. Водитель? Включите «Я водитель, свободен».', job: 'Вакансий и резюме пока нет. Ищете людей или работу? Разместите объявление.', promo: 'Активных акций нет. Представляете заведение? Добавьте акцию.', mate: 'Пока никто не ищет компанию. Напишите, куда собираетесь.' }[tab];
+  return `<div class="sh-h"><h3>Объявления</h3><p class="mut">Поездки, работа, акции и компания. Видят все, кто открыл карту.</p></div>
+    <label class="chk"><input type="checkbox" data-act="bddrv" ${d.on ? 'checked' : ''}> Я водитель, свободен</label>
+    ${d.on ? `<p class="mut sm">Объявление «Водитель свободен» обновляется по вашей позиции${P ? '' : '. Определите себя: «Где я» или долгое нажатие на карту'}.</p>` : ''}
+    ${top}
+    <div class="tabs bdtabs">${BD_TABS.map(([k, v]) => `<button class="${k === tab ? 'on' : ''}" data-act="bdtab" data-tab="${k}">${v}</button>`).join('')}</div>
+    <div class="row-btns"><button class="btn primary" data-act="bdnew" data-k="${tab === 'all' ? '' : tab}">Добавить объявление</button><button class="btn ghost" data-act="fare">Калькулятор поездки</button></div>
+    <div class="bdlist">${L.length ? L.slice(0, 120).map(Board.card).join('') : `<p class="mut bdempty">${empty}</p>`}</div>
+    <p class="mut sm">${Net.mqs.some(c => c.connected) ? 'Связь есть, объявления приходят в реальном времени.' : 'Нет связи с сервером объявлений: видны только ваши. Чужие появятся, когда связь восстановится.'} Не публикуйте документы и номера карт.</p>`;
+};
+Board.render = function () { const b = $('#sheetBody'), st = b.scrollTop; b.innerHTML = Board.html(); b.scrollTop = st; };
+Board.open = function (tab) { if (typeof tab === 'string') Board.tab = tab; Board.tick(); openSheet('board', Board.html()); };
+// форма нового объявления
+Board.fieldsHtml = function (k, f) {
+  const P = myPos(), pq = f.pid ? Map2D.poiById.get(f.pid) : null;
+  const inp = (id, lbl, ph, v = '', mx = 60, mode = '') => `<label class="lbl" for="${id}">${lbl}</label><input id="${id}" class="inp" maxlength="${mx}" placeholder="${esc(ph)}" value="${esc(v)}" ${mode ? `inputmode="${mode}"` : ''} autocomplete="off">`;
+  const pick = (f2, lbl, ph, val) => `<label class="lbl" for="bf_${f2}">${lbl}</label><input id="bf_${f2}" class="inp" data-pick="${f2}" maxlength="80" placeholder="${esc(ph)}" value="${esc(val || '')}" autocomplete="off"><div class="bdsug" id="bs_${f2}"></div>`;
+  const ct = inp('bf_ct', 'Как связаться', 'Telegram @ник или WhatsApp +62…', f.ct || '', 40) + '<p class="mut sm">Только ник Telegram или номер WhatsApp. Можно оставить пустым: вам напишут через карту.</p>';
+  const ta = (lbl, ph) => `<label class="lbl" for="bf_t">${lbl}</label><textarea id="bf_t" class="inp" maxlength="300" rows="3" placeholder="${esc(ph)}">${esc(f.t || '')}</textarea>`;
+  if (k === 'ride') return pick('from', 'Откуда', P ? 'Моя позиция' : 'Название места', f.fromName) + pick('to', 'Куда', 'Место или адрес', f.toName) + inp('bf_when', 'Когда', 'Сейчас, в 18:00, завтра утром', f.when || 'Сейчас', 40) + inp('bf_pax', 'Сколько человек', '1', f.pax || '1', 1, 'numeric') + inp('bf_price', 'Предлагаемая цена, IDR', 'Например 50000', f.price || '', 9, 'numeric') + ta('Комментарий', 'Багаж, детское кресло, байк или авто') + ct;
+  if (k === 'driver') return `<label class="lbl">Транспорт</label><div class="sw-row">${[['bike', 'Байк'], ['car', 'Авто']].map(([v, t]) => `<button class="pill ${(f.veh || 'bike') === v ? 'on' : ''}" data-act="bdveh" data-v="${v}">${t}</button>`).join('')}</div>` + inp('bf_area', 'Район', 'Чангу, Убуд…', f.area || (P ? districtOf(P.lat, P.lng) : ''), 60) + inp('bf_rate', 'Тариф за км, IDR', 'Например 3000', f.rate || '', 6, 'numeric') + inp('bf_langs', 'Языки', 'Русский, English, Bahasa', f.langs || '', 60) + ta('Комментарий', 'Шлем для пассажира, кондиционер, места для багажа') + ct;
+  if (k === 'job') return inp('bf_role', 'Должность', 'Бариста, официант, видеограф', f.role || '', 60) + pick('pid', 'Где (место на карте)', 'Название заведения, необязательно', pq ? placeName(pq) : '') + inp('bf_where', 'Или адрес / район', 'Чангу, Бату Болонг', f.where || '', 80) + inp('bf_pay', 'Оплата', '6 млн IDR в месяц, по договорённости', f.pay || '', 60) + inp('bf_sched', 'График', '5/2, с 8 до 17', f.sched || '', 60) + ta('Описание', 'Требования, условия, язык') + ct;
+  if (k === 'cv') return inp('bf_role', 'Кем хочу работать', 'Повар, няня, дизайнер', f.role || '', 60) + inp('bf_exp', 'Опыт', '3 года в кофейнях', f.exp || '', 80) + inp('bf_area', 'Район', 'Чангу, Убуд…', f.area || (P ? districtOf(P.lat, P.lng) : ''), 60) + ta('О себе', 'Языки, навыки, когда готовы выйти') + ct;
+  if (k === 'promo') { const opt = [[3, 'Ещё 3 часа'], [6, 'Ещё 6 часов'], [0, 'До конца дня'], [24, 'Сутки'], [48, 'Двое суток']];
+    return pick('pid', 'Заведение (место на карте)', 'Начните вводить название', pq ? placeName(pq) : '') + ta('Текст акции', 'Например: второй коктейль бесплатно с 17 до 19') + `<label class="lbl" for="bf_until">Действует</label><select id="bf_until" class="inp">${opt.map(([v, t]) => `<option value="${v}" ${(f.until || 6) === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` + ct; }
+  return pick('where', 'Куда', 'Батур, Нуса Пенида, бар в Чангу', f.whereName) + inp('bf_when', 'Когда', 'Завтра в 3 утра, в субботу', f.when || '', 40) + ta('Подробнее', 'Сколько вас, транспорт, как делим расходы') + ct;
+};
+Board.newForm = function (k, pre) {
+  Board.form = { k: k || 'ride', ...(pre || {}) };
+  if (Board.form.pid && !Map2D.poiById.has(Board.form.pid)) delete Board.form.pid;
+  Board.formRender(true);
+};
+Board.formRender = function (fresh) {
+  const f = Board.form, k = f.k;
+  const html = `<div class="sh-h"><h3>Новое объявление</h3><p class="mut">Срок: ${{ ride: '2 часа', driver: '4 часа', job: '14 дней', cv: '14 дней', promo: 'до 48 часов', mate: 'сутки' }[k]}. Своих активных объявлений не больше 5.</p></div>
+    <label class="lbl">Что нужно</label><div class="sw-row">${Object.entries(BD_KINDS).map(([kk, K]) => `<button class="pill ${kk === k ? 'on' : ''}" data-act="bdkind" data-k="${kk}">${K.ru}</button>`).join('')}</div>
+    <div id="bdFields">${Board.fieldsHtml(k, f)}</div>
+    <button class="btn primary big" data-act="bdsend">Опубликовать</button>`;
+  if (fresh) openSheet('bdform', html, App.sheet === 'board' || App.sheet === 'place' || App.sheet === 'fare' || App.sheet === 'venue'); else { $('#sheetBody').innerHTML = html; }
+};
+Board.readForm = function () { const f = Board.form, g = id => { const e = document.getElementById(id); return e ? e.value.trim() : undefined; };
+  for (const [id, key] of [['bf_t', 't'], ['bf_when', 'when'], ['bf_pax', 'pax'], ['bf_price', 'price'], ['bf_area', 'area'], ['bf_rate', 'rate'], ['bf_langs', 'langs'], ['bf_role', 'role'], ['bf_where', 'where'], ['bf_pay', 'pay'], ['bf_sched', 'sched'], ['bf_exp', 'exp'], ['bf_ct', 'ct'], ['bf_from', 'fromName'], ['bf_to', 'toName']]) { const v = g(id); if (v !== undefined) f[key] = v; }
+  const u = g('bf_until'); if (u !== undefined) f.until = +u; const w = g('bf_where'); if (w !== undefined && f.k === 'mate') f.whereName = w;
+  const pq = document.getElementById('bf_pid'); if (pq && !pq.value.trim()) delete f.pid;
+  const fr = document.getElementById('bf_from'); if (fr && f.fromPid && fr.value.trim() !== placeName(Map2D.poiById.get(f.fromPid))) delete f.fromPid;
+  const wh = document.getElementById('bf_where'); if (wh && f.wherePid && wh.value.trim() !== placeName(Map2D.poiById.get(f.wherePid))) delete f.wherePid;
+  const to = document.getElementById('bf_to'); if (to && f.toPid && to.value.trim() !== placeName(Map2D.poiById.get(f.toPid))) delete f.toPid;
+};
+Board.submit = function () {
+  Board.readForm(); const f = Board.form, k = f.k, P = myPos(), num = v => { const n = parseInt(String(v || '').replace(/[^\d]/g, ''), 10); return isFinite(n) ? n : undefined; };
+  if (f.ct && !bdContact(f.ct)) { toast('Контакт: укажите ник Telegram (@name) или номер WhatsApp (+62…). Ссылки на сайты не принимаются.'); return; }
+  const ct = bdContact(f.ct || '') || undefined; const o = { k, t: f.t || '', x: { ct } };
+  if (k === 'ride') { const fp = f.fromPid && Map2D.poiById.get(f.fromPid), tp = f.toPid && Map2D.poiById.get(f.toPid);
+    if (fp) { o.lat = fp.y; o.lng = fp.x; } else if (P) { o.lat = P.lat; o.lng = P.lng; } else { toast('Откуда ехать? Выберите место или определите себя: «Где я».'); return; }
+    if (!f.toName && !tp) { toast('Укажите, куда ехать.'); return; }
+    Object.assign(o.x, { from: fp ? placeName(fp) : (f.fromName || 'Моя точка'), to: tp ? placeName(tp) : f.toName, tlat: tp ? tp.y : f.tlat, tlng: tp ? tp.x : f.tlng, when: f.when, pax: Math.max(1, Math.min(8, num(f.pax) || 1)), price: num(f.price), km: f.km }); }
+  else if (k === 'driver') { if (!P) { toast('Определите себя на карте: «Где я» или долгое нажатие.'); return; } o.lat = P.lat; o.lng = P.lng; Object.assign(o.x, { veh: f.veh || 'bike', area: f.area, rate: num(f.rate), langs: f.langs }); }
+  else if (k === 'job') { if (!f.role) { toast('Укажите должность.'); return; } o.pid = f.pid || ''; Object.assign(o.x, { role: f.role, where: f.where, pay: f.pay, sched: f.sched }); if (!o.pid && P) { o.lat = P.lat; o.lng = P.lng; } }
+  else if (k === 'cv') { if (!f.role) { toast('Напишите, кем хотите работать.'); return; } Object.assign(o.x, { role: f.role, exp: f.exp, area: f.area }); if (P) { o.lat = P.lat; o.lng = P.lng; } }
+  else if (k === 'promo') { if (!f.pid) { toast('Выберите заведение из подсказок.'); return; } if (!f.t) { toast('Напишите текст акции.'); return; } o.pid = f.pid;
+    const now = Date.now(), n = baliNow(); const until = f.until ? now + f.until * 36e5 : now + Math.max(30, 1440 - n.min) * 60e3; o.x.until = Math.min(until, now + 48 * 36e5); o.exp = o.x.until; }
+  else { if (!f.whereName && !f.t) { toast('Напишите, куда собираетесь.'); return; } const wp = f.wherePid && Map2D.poiById.get(f.wherePid); Object.assign(o.x, { where: wp ? placeName(wp) : f.whereName, when: f.when }); if (wp) o.pid = wp.id; else if (P) { o.lat = P.lat; o.lng = P.lng; } }
+  if (k === 'driver') { const d = Board.drv(); if (d.on || f.drvMode) LS.set('bd_drv', { on: true, veh: o.x.veh, rate: o.x.rate, langs: o.x.langs, ct: ct, t: o.t }); const ex = Board.my().find(p => p.k === 'driver'); if (ex) o.id = ex.id; }
+  const p = Board.add(o); if (!p) { if (Board.my().filter(q => q.exp > Date.now()).length < 5) toast('Не получилось: проверьте поля.'); return; }
+  toast(Net.mqs.some(c => c.connected) ? 'Объявление опубликовано' : 'Сохранено. Уйдёт в сеть, когда появится связь.'); Board.form = null; Board.open(BD_KINDS[k].tab);
+};
+Board.suggest = function (inp) {
+  const f2 = inp.dataset.pick, box = document.getElementById('bs_' + f2); if (!box) return;
+  const L = poiFind(inp.value, 5); box.innerHTML = L.map(p => `<button class="li" data-act="bdpick" data-f="${f2}" data-id="${esc(p.id)}"><i style="background:${(CATS[p.c] || {}).col || '#999'}"></i><b>${esc(placeName(p))}</b><span>${esc([p.sub || (CATS[p.c] || {}).ru, p.ar].filter(Boolean).join(' · '))}</span></button>`).join('');
+};
+
+// ===== Калькулятор поездки =====
+const FARE_DEF = { bike: { base: 8000, km: 2500, min: 150 }, car: { base: 15000, km: 5500, min: 300 } };
+const Fare = { km: null, min: null, dest: null, veh: 'bike' };
+Fare.t = () => { const t = LS.get('fare', null); return t && t.bike && t.car ? t : JSON.parse(JSON.stringify(FARE_DEF)); };
+Fare.calc = (v, km, min) => { const t = Fare.t()[v]; return Math.round((t.base + km * t.km + min * t.min) / 1000) * 1000; };
+Fare.open = function () {
+  const R = Map2D.route && Map2D.route.km != null && App.routeTarget ? Map2D.route : null;
+  if (R && Fare.rref !== R) { Fare.rref = R; Fare.km = +R.km.toFixed(1); Fare.min = Math.round(R.min); Fare.dest = { name: App.routeTarget.name, lat: App.routeTarget.lat, lng: App.routeTarget.lng }; }
+  const t = Fare.t();
+  openSheet('fare', `<div class="sh-h"><h3>Калькулятор поездки</h3><p class="mut">${R ? 'По построенному маршруту до ' + esc(App.routeTarget.name || 'точки') : 'Выберите место назначения или введите километры'}. Цена: посадка + км × тариф + минуты × тариф.</p></div>
+    <label class="lbl" for="fr_dest">Куда</label><input id="fr_dest" class="inp" data-pick="fdest" maxlength="80" placeholder="Название места" value="${esc(Fare.dest ? Fare.dest.name : '')}" autocomplete="off"><div class="bdsug" id="bs_fdest"></div>
+    <div class="frrow"><div><label class="lbl" for="fr_km">Километры</label><input id="fr_km" class="inp" data-fare="km" inputmode="decimal" value="${Fare.km != null ? Fare.km : ''}" placeholder="10"></div><div><label class="lbl" for="fr_min">Минуты в пути</label><input id="fr_min" class="inp" data-fare="min" inputmode="numeric" value="${Fare.min != null ? Fare.min : ''}" placeholder="авто"></div></div>
+    <div class="tabs">${[['bike', 'Байк'], ['car', 'Авто']].map(([k, v]) => `<button class="${Fare.veh === k ? 'on' : ''}" data-act="fareveh" data-v="${k}">${v}</button>`).join('')}</div>
+    <div class="board" id="fareOut"></div>
+    <div class="row-btns"><button class="btn primary" data-act="fareoffer">Предложить эту поездку</button>${R ? '' : '<button class="btn ghost" data-act="fareme">Сбросить</button>'}</div>
+    <h4>Тарифы</h4><p class="mut sm">По умолчанию ориентир для Бали 2026 года, поправьте под себя: сохранится на этом устройстве.</p>
+    <div class="frtab"><span></span><b>Байк</b><b>Авто</b>${[['base', 'Посадка, IDR'], ['km', 'За км, IDR'], ['min', 'За минуту, IDR']].map(([k, l]) => `<span>${l}</span><input class="inp sm" data-tar="bike.${k}" inputmode="numeric" value="${t.bike[k]}" aria-label="Байк: ${l}"><input class="inp sm" data-tar="car.${k}" inputmode="numeric" value="${t.car[k]}" aria-label="Авто: ${l}">`).join('')}</div>
+    <div class="row-btns"><button class="btn sm ghost" data-act="farereset">Вернуть тарифы по умолчанию</button></div>`);
+  Fare.upd();
+};
+Fare.upd = function () {
+  const o = document.getElementById('fareOut'); if (!o) return;
+  const km = parseFloat(String((document.getElementById('fr_km') || {}).value || '').replace(',', '.')), mi = parseFloat((document.getElementById('fr_min') || {}).value || '');
+  if (!(km > 0)) { o.innerHTML = '<p class="mut">Укажите километры или выберите место назначения.</p>'; Fare.km = null; return; }
+  Fare.km = Math.min(300, km); Fare.min = mi > 0 ? Math.min(600, mi) : null;
+  const rates = LS.get('rates', { RUB: 0.0050, USD: 0.000061, EUR: 0.000053, KZT: 0.031 });
+  const conv = v => [rates.RUB ? Math.round(v * rates.RUB).toLocaleString('ru-RU') + ' ₽' : '', rates.USD ? '$' + (v * rates.USD).toFixed(1) : ''].filter(Boolean).join(' · ');
+  o.innerHTML = ['bike', 'car'].map(v => { const m = Fare.min || Math.round(Fare.km / (v === 'bike' ? 28 : 22) * 60 + 3), s = Fare.calc(v, Fare.km, m);
+    return `<div class="fl ${Fare.veh === v ? 'live' : ''}"><b>${v === 'bike' ? 'Байк' : 'Авто'}</b><span>${fmtIdr(s)}</span><i>${m} мин</i><em>${conv(s)}</em></div>`; }).join('') + '<p class="mut sm">Пересчёт в рубли и доллары по курсу из раздела «Деньги».</p>';
+};
+
+// ===== План дня =====
+const DP_CATS = ['sight', 'temple', 'beach', 'surf', 'waterfall', 'nature', 'food', 'warung', 'cafe', 'nightlife', 'market', 'shop', 'spa', 'sport', 'work'];
+const DayPlan = { f: null, cur: null };
+DayPlan.form = () => DayPlan.f || (DayPlan.f = LS.get('dp_form', { area: 'me', rad: 5, cats: ['sight', 'temple', 'beach', 'nature', 'waterfall', 'cafe'], n: 5 }));
+DayPlan.open = function () {
+  const f = DayPlan.form(), P = myPos(), saved = LS.get('plans', []);
+  if (f.area === 'me' && !P) f.area = (App.districts[0] || {}).name_ru || 'me';
+  openSheet('dayplan', `<div class="sh-h"><h3>План дня</h3><p class="mut">Подберу самые интересные места и выстрою короткий обход.</p></div>
+    <label class="lbl" for="dp_area">Где</label><select id="dp_area" class="inp" data-dp="area"><option value="me" ${f.area === 'me' ? 'selected' : ''} ${P ? '' : 'disabled'}>Вокруг меня${P ? '' : ' (сначала «Где я»)'}</option>${App.districts.slice().sort((a, b) => a.name_ru.localeCompare(b.name_ru, 'ru')).map(d => `<option ${f.area === d.name_ru ? 'selected' : ''}>${esc(d.name_ru)}</option>`).join('')}</select>
+    <label class="lbl">Радиус</label><div class="sw-row">${[2, 5, 10, 20].map(r => `<button class="pill ${f.rad === r ? 'on' : ''}" data-act="dprad" data-v="${r}">${r} км</button>`).join('')}</div>
+    <label class="lbl">Интересы</label><div class="sw-row">${DP_CATS.map(c => `<button class="pill ${f.cats.includes(c) ? 'on' : ''}" data-act="dpcat" data-v="${c}">${CATS[c].short}</button>`).join('')}</div>
+    <label class="lbl">Сколько мест</label><div class="sw-row">${[3, 4, 5, 6, 7, 8].map(n => `<button class="pill ${f.n === n ? 'on' : ''}" data-act="dpn" data-v="${n}">${n}</button>`).join('')}</div>
+    <button class="btn primary big" data-act="dpgo">Составить план</button>
+    ${saved.length ? `<h4>Сохранённые планы</h4><div class="list">${saved.map((s, i) => `<div class="favrow"><button class="li" data-act="dpload" data-i="${i}"><i style="background:#7B2FF7"></i><b>${esc(s.title)}</b><span>${s.ids.length} ${plural(s.ids.length, 'место', 'места', 'мест')} · ${esc(fmtDate(new Date(s.ts + 8 * 36e5).toISOString().slice(0, 10)))}</span></button><button class="unfav" data-act="dpdel" data-i="${i}" aria-label="Удалить план">✕</button></div>`).join('')}</div>` : ''}`);
+};
+DayPlan.build = function () {
+  const f = DayPlan.form(), P = myPos(); let c;
+  if (f.area === 'me' && P) c = { lat: P.lat, lng: P.lng }; else { const d = App.districts.find(x => x.name_ru === f.area); if (!d) { toast('Выберите район'); return; } c = { lat: d.lat, lng: d.lng }; }
+  if (!f.cats.length) { toast('Выберите хотя бы один интерес'); return; }
+  const outdoor = ['beach', 'surf', 'nature', 'waterfall', 'sight', 'temple'];
+  const cand = []; for (const p of Map2D.pois) { if (!f.cats.includes(p.c) || (p.r || 5) > 4) continue; const d = kmBetween(c.lat, c.lng, p.y, p.x); if (d > f.rad) continue;
+    const o = isOpenNow(p.h); if (o === false) continue; cand.push({ p, s: (6 - (p.r || 5)) * 10 + (o === true ? 6 : outdoor.includes(p.c) ? 3 : 0) + (p.d ? 3 : 0) - d * (6 / f.rad) }); }
+  cand.sort((a, b) => b.s - a.s);
+  const pick = [], per = {}; const cap = Math.max(2, Math.ceil(f.n / Math.min(f.cats.length, f.n) + 1));
+  for (const o of cand) { if (pick.length >= f.n) break; if ((per[o.p.c] || 0) >= cap) continue; if (pick.some(q => q.n === o.p.n || kmBetween(q.y, q.x, o.p.y, o.p.x) < .08)) continue; pick.push(o.p); per[o.p.c] = (per[o.p.c] || 0) + 1; }
+  if (!pick.length) { toast('Рядом ничего не нашлось. Увеличьте радиус или добавьте интересы.'); return; }
+  // жадный обход: каждый раз ближайшая следующая точка
+  const start = P || c, ord = []; let cur = start, rest = pick.slice();
+  while (rest.length) { let bi = 0, bd = 1e9; rest.forEach((p, i) => { const d = kmBetween(cur.lat, cur.lng, p.y, p.x); if (d < bd) { bd = d; bi = i; } }); const p = rest.splice(bi, 1)[0]; ord.push(p); cur = { lat: p.y, lng: p.x }; }
+  DayPlan.cur = { ids: ord.map(p => p.id), title: 'План дня: ' + (f.area === 'me' ? 'вокруг меня' : f.area), ts: Date.now() };
+  LS.set('dp_form', f); DayPlan.show();
+};
+DayPlan.show = function () {
+  const pl = DayPlan.cur; if (!pl) return; const L = pl.ids.map(id => Map2D.poiById.get(id)).filter(Boolean); const P = myPos();
+  let prev = P, tot = 0; const rows = L.map((p, i) => { const d = prev ? kmBetween(prev.lat, prev.lng, p.y, p.x) : 0; tot += d; prev = { lat: p.y, lng: p.x };
+    return `<button class="li dpli" data-act="place" data-id="${esc(p.id)}"><i style="background:${CATS[p.c].col}">${i + 1}</i><b>${esc(placeName(p))}</b><span>${esc([p.sub || CATS[p.c].short, i || P ? fmtKm(d) + (i ? ' от предыдущей' : ' от вас') : '', isOpenNow(p.h) === true ? 'открыто' : ''].filter(Boolean).join(' · '))}</span></button>`; });
+  openSheet('dpres', `<div class="sh-h"><h3>${esc(pl.title)}</h3><p class="mut">${L.length} ${plural(L.length, 'место', 'места', 'мест')} · весь путь по прямой ${fmtKm(tot)}, по дорогам примерно ${fmtKm(tot * 1.35)}</p></div>
+    <div class="list">${rows.join('')}</div>
+    <div class="row-btns"><button class="btn primary" data-act="dpmap">Показать на карте</button><button class="btn" data-act="dproute">Маршрут к первой точке</button><button class="btn ghost" data-act="dpsave">Сохранить</button><button class="btn ghost" data-act="dpshare">Поделиться</button>${Map2D.focusIds ? '<button class="btn ghost" data-act="dpall">Показать все места</button>' : ''}</div>
+    <p class="mut sm">Учтено время работы по балийскому времени, если оно известно. Перед поездкой проверьте часы и погоду.</p>`, true);
+};
+DayPlan.text = function () { const pl = DayPlan.cur; const L = pl.ids.map(id => Map2D.poiById.get(id)).filter(Boolean); return pl.title + '\n' + L.map((p, i) => (i + 1) + '. ' + placeName(p) + ' ' + placeUrl(p)).join('\n'); };
+
+// ===== Для заведения =====
+const Venue = {};
+Venue.open = function (p) {
+  if (!p) return; Venue.p = p; const url = placeUrl(p);
+  openSheet('venue', `<div class="sh-h"><div class="tag" style="background:#22163A">Для заведения</div><h3>${esc(placeName(p))}</h3><p class="mut">Инструменты для владельцев и сотрудников места.</p></div>
+    <h4>QR-код этого места</h4><p class="mut sm">Гость наводит камеру и сразу видит ваше место на живой карте.</p>
+    <div class="qrbox"><canvas id="qrCv" width="600" height="600" role="img" aria-label="QR-код ссылки на место"></canvas><p class="mut sm" id="qrMsg">Загружаю генератор QR…</p></div>
+    <p class="mut sm qrurl">${esc(url)}</p>
+    <div class="row-btns"><button class="btn primary" data-act="venpng">Скачать PNG</button><button class="btn ghost" data-act="vencopy">Скопировать ссылку</button></div>
+    <h4>Публикации</h4>
+    <div class="row-btns"><button class="btn" data-act="bdnew" data-k="promo" data-pid="${esc(p.id)}">Добавить акцию</button><button class="btn" data-act="bdnew" data-k="job" data-pid="${esc(p.id)}">Разместить вакансию</button><button class="btn ghost" data-act="venfix">Исправить данные места</button></div>`, true);
+  Venue.qr(url);
+};
+Venue.qr = async function (url) {
+  const ok = await loadScriptOnce('https://unpkg.com/qrcode-generator@1.4.4/qrcode.js', () => typeof window.qrcode === 'function');
+  const cv = document.getElementById('qrCv'), msg = document.getElementById('qrMsg'); if (!cv || Venue.p == null) return;
+  if (!ok) { if (msg) msg.textContent = 'Не удалось загрузить генератор QR-кода. Проверьте интернет и откройте этот лист ещё раз.'; cv.hidden = true; Venue.ready = false; return; }
+  try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); const n = q.getModuleCount(), m = 4, sz = Math.floor(600 / (n + m * 2)), off = Math.floor((600 - sz * n) / 2), g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 600); g.fillStyle = '#22163A'; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(off + c * sz, off + r * sz, sz, sz);
+    if (msg) msg.textContent = ''; Venue.ready = true; } catch (e) { if (msg) msg.textContent = 'Не получилось нарисовать QR-код.'; Venue.ready = false; }
+};
+Venue.fix = function (p) {
+  const txt = `Исправление данных места на карте Бали\nМесто: ${p.n}\nID: ${p.id}\nСсылка: ${placeUrl(p)}\nЧто не так: `;
+  openSheet('venfix', `<div class="sh-h"><h3>Исправить данные места</h3><p class="mut">Опишите, что неверно (часы, телефон, название, точка на карте), и отправьте текст администратору карты или в общий чат острова.</p></div>
+    <textarea id="vfTxt" class="inp" rows="6" maxlength="800">${esc(txt)}</textarea>
+    <div class="row-btns"><button class="btn primary" data-act="vfcopy">Скопировать текст</button><button class="btn ghost" data-act="vfchat">Отправить в общий чат</button></div>`, true);
+};
+
+// ===== Блок в карточке места =====
+function placePromo(p) {
+  try {
+    const now = Date.now(), pr = Board.forPlace(p.id, 'promo');
+    return `${pr.length ? `<div class="vprog bdpromo"><h4>Акция сейчас</h4>${pr.slice(0, 3).map(q => `<div class="vrow now"><i>до ${esc(baliClock(Math.min(q.x.until || q.exp, q.exp)))}</i><div><b>${esc(q.t)}</b><span>ещё ${fmtLeft(Math.min(q.x.until || q.exp, q.exp) - now)}</span></div></div>`).join('')}</div>` : ''}`;
+  } catch (e) { return ''; }
+}
+function placeFeat(p) {
+  try {
+    const jobs = Board.forPlace(p.id, 'job');
+    return `<div class="row-btns"><button class="btn sm" data-act="bdnew" data-k="promo" data-pid="${esc(p.id)}">Добавить акцию этого места</button>${jobs.length ? `<button class="btn sm" data-act="bdjobs" data-pid="${esc(p.id)}">Вакансии этого места (${jobs.length})</button>` : ''}<button class="btn sm ghost" data-act="venue" data-id="${esc(p.id)}">Для заведения</button></div>`;
+  } catch (e) { return ''; }
+}
+
+// ===== Действия новых листов (вызывается из sheetClick) =====
+function featAct(a, b) {
+  if (a === 'board') Board.open();
+  else if (a === 'bdtab') { Board.tab = b.dataset.tab; Board.render(); }
+  else if (a === 'bdnew') { const pre = {}; if (b.dataset.pid) pre.pid = b.dataset.pid; Board.newForm(b.dataset.k || 'ride', pre); }
+  else if (a === 'bdkind') { Board.readForm(); Board.form.k = b.dataset.k; Board.formRender(); }
+  else if (a === 'bdveh') { Board.readForm(); Board.form.veh = b.dataset.v; Board.formRender(); }
+  else if (a === 'bdpick') { const f2 = b.dataset.f, p = Map2D.poiById.get(b.dataset.id); if (!p) return true;
+    if (f2 === 'fdest') { Fare.dest = { name: placeName(p), lat: p.y, lng: p.x }; const P = myPos(); if (P) { Fare.km = +(kmBetween(P.lat, P.lng, p.y, p.x) * 1.35).toFixed(1); Fare.min = null; } else toast('Чтобы посчитать километры, определите себя: «Где я».'); Fare.open(); return true; }
+    Board.readForm(); const F = Board.form; if (f2 === 'pid') F.pid = p.id; else if (f2 === 'from') { F.fromPid = p.id; F.fromName = placeName(p); } else if (f2 === 'to') { F.toPid = p.id; F.toName = placeName(p); } else if (f2 === 'where') { F.wherePid = p.id; F.whereName = placeName(p); }
+    Board.formRender(); }
+  else if (a === 'bdsend') Board.submit();
+  else if (a === 'bddel') { Board.del(b.dataset.id); if (!Board.my().some(p => p.k === 'driver') && Board.drv().on) LS.set('bd_drv', { ...Board.drv(), on: false }); toast('Объявление удалено'); Board.render(); }
+  else if (a === 'bddrv') { const d = Board.drv(), ex0 = Board.my().find(p => p.k === 'driver' && p.exp > Date.now()); if (!d.on && !d.veh && ex0) Object.assign(d, { veh: ex0.x.veh, rate: ex0.x.rate, langs: ex0.x.langs, ct: ex0.x.ct, t: ex0.t }); if (d.on) { LS.set('bd_drv', { ...d, on: false }); const ex = Board.my().find(p => p.k === 'driver'); if (ex) Board.del(ex.id); Board.render(); }
+    else if (!d.veh) { b.checked = false; Board.newForm('driver', { drvMode: true }); toast('Укажите транспорт и тариф, затем «Опубликовать»: режим водителя включится.'); }
+    else { LS.set('bd_drv', { ...d, on: true }); Board.tick(); Board.render(); } }
+  else if (a === 'bdmap' || a === 'bdgo') { const p = Board.get(b.dataset.id); if (!p) return true; const q = p.pid && Map2D.poiById.get(p.pid);
+    if (q) { openPlace(q); flyToScreenSafe(q.y, q.x, Math.max(Map2D.s, 120)); } else if (p.lat != null) { closeSheet(); flyTo(p.lat, p.lng, Math.max(Map2D.s, 140)); toast(BD_KINDS[p.k].ru + ': ' + Board.title(p) + '. Нажмите, чтобы вернуться к объявлениям.', 5000, () => Board.open()); } }
+  else if (a === 'bdchat') { const p = Board.get(b.dataset.id); if (!p) return true; const c = chatFor(p.by.id); if (!c.name) c.name = p.by.name; if (!c.av && p.by.av) c.av = p.by.av; App.pendingShare = 'Здравствуйте! По вашему объявлению «' + Board.title(p).slice(0, 80) + '»: '; openChat(p.by.id); }
+  else if (a === 'bdjobs') { const q = Map2D.poiById.get(b.dataset.pid); if (!q) return true; const L = Board.forPlace(q.id, 'job');
+    openSheet('bdjobs', `<div class="sh-h"><h3>Вакансии: ${esc(placeName(q))}</h3><p class="mut">${L.length} ${plural(L.length, 'вакансия', 'вакансии', 'вакансий')}</p></div><div class="bdlist">${L.map(Board.card).join('') || '<p class="mut bdempty">Сейчас вакансий нет.</p>'}</div>
+      <div class="row-btns"><button class="btn primary" data-act="bdnew" data-k="job" data-pid="${esc(q.id)}">Разместить вакансию</button><button class="btn ghost" data-act="board">Все объявления</button></div>`, true); }
+  else if (a === 'fare') { Fare.open(); }
+  else if (a === 'fareveh') { Fare.veh = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); Fare.upd(); }
+  else if (a === 'fareme') { Fare.km = Fare.min = null; Fare.dest = null; Fare.open(); }
+  else if (a === 'farereset') { LS.set('fare', null); Fare.open(); }
+  else if (a === 'fareoffer') { Fare.upd(); if (!(Fare.km > 0)) { toast('Сначала укажите путь в километрах.'); return true; } const m = Fare.min || Math.round(Fare.km / (Fare.veh === 'bike' ? 28 : 22) * 60 + 3);
+    Board.newForm('ride', { price: String(Fare.calc(Fare.veh, Fare.km, m)), km: Fare.km, toName: Fare.dest ? Fare.dest.name : '', tlat: Fare.dest ? Fare.dest.lat : undefined, tlng: Fare.dest ? Fare.dest.lng : undefined, t: Fare.veh === 'car' ? 'Нужна машина' : 'Нужен байк' }); }
+  else if (a === 'dayplan') DayPlan.open();
+  else if (a === 'dprad' || a === 'dpn') { DayPlan.form()[a === 'dprad' ? 'rad' : 'n'] = +b.dataset.v; b.parentNode.querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === b)); }
+  else if (a === 'dpcat') { const f = DayPlan.form(), c = b.dataset.v; f.cats = f.cats.includes(c) ? f.cats.filter(x => x !== c) : [...f.cats, c]; b.classList.toggle('on', f.cats.includes(c)); }
+  else if (a === 'dpgo') { const s = document.getElementById('dp_area'); if (s) DayPlan.form().area = s.value; DayPlan.build(); }
+  else if (a === 'dpmap') { const L = DayPlan.cur.ids.map(id => Map2D.poiById.get(id)).filter(Boolean); Map2D.focusIds = new Set(L.map(p => p.id)); Map2D.dirty = true;
+    let la0 = 90, la1 = -90, ln0 = 999, ln1 = -999; for (const p of L) { la0 = Math.min(la0, p.y); la1 = Math.max(la1, p.y); ln0 = Math.min(ln0, p.x); ln1 = Math.max(ln1, p.x); }
+    const w = Math.max(.8, (ln1 - ln0) * KX), h = Math.max(.8, (la1 - la0) * KY), s = Math.min(Map2D.W / w, (Map2D.H * .5) / h) * .75;
+    closeSheet(); flyToScreenSafe((la0 + la1) / 2, (ln0 + ln1) / 2, s); toast('На карте только места плана. Нажмите, чтобы вернуться к плану.', 5000, () => DayPlan.show()); }
+  else if (a === 'dpall') { Map2D.focusIds = null; Map2D.dirty = true; DayPlan.show(); }
+  else if (a === 'dproute') { const p = Map2D.poiById.get(DayPlan.cur.ids[0]); if (p) buildRoute({ lat: p.y, lng: p.x, name: p.n }); }
+  else if (a === 'dpsave') { const L = LS.get('plans', []); L.unshift({ ...DayPlan.cur, ts: Date.now() }); LS.set('plans', L.slice(0, 20)); toast('План сохранён: «Ещё» → «План дня»'); }
+  else if (a === 'dpshare') { const t = DayPlan.text(); (async () => { try { if (navigator.share) { await navigator.share({ title: DayPlan.cur.title, text: t }); return; } } catch (e) { return; } copyText(t, 'План скопирован'); })(); }
+  else if (a === 'dpload') { const s = LS.get('plans', [])[+b.dataset.i]; if (s) { DayPlan.cur = s; DayPlan.show(); } }
+  else if (a === 'dpdel') { const L = LS.get('plans', []); L.splice(+b.dataset.i, 1); LS.set('plans', L); DayPlan.open(); }
+  else if (a === 'venue') Venue.open(Map2D.poiById.get(b.dataset.id));
+  else if (a === 'venpng') { const cv = document.getElementById('qrCv'); if (!cv || !Venue.ready) { toast('QR-код ещё не готов'); return true; } const l = document.createElement('a'); l.download = 'qr-' + Venue.p.id + '.png'; l.href = cv.toDataURL('image/png'); document.body.appendChild(l); l.click(); l.remove(); }
+  else if (a === 'vencopy') copyText(placeUrl(Venue.p), 'Ссылка скопирована');
+  else if (a === 'venfix') Venue.fix(Venue.p);
+  else if (a === 'vfcopy') copyText(($('#vfTxt') || {}).value || '', 'Текст скопирован');
+  else if (a === 'vfchat') { const t = (($('#vfTxt') || {}).value || '').trim(); if (t) { App.pendingShare = t.slice(0, 500); openChat('__pub'); } }
+  else return false;
+  return true;
+}
+// поля новых листов: подсказки мест, пересчёт калькулятора, тарифы
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.closest || !t.closest('#sheet')) return;
+  if (t.dataset.pick) { if (t.dataset.pick === 'fdest') { Fare.dest = null; } Board.suggest(t); }
+  else if (t.dataset.fare) Fare.upd();
+  else if (t.dataset.tar) { const T = Fare.t(); const [v, k] = t.dataset.tar.split('.'); const n = parseInt(t.value.replace(/[^\d]/g, ''), 10); if (isFinite(n) && n >= 0 && n < 1e7) { T[v][k] = n; LS.set('fare', T); } Fare.upd(); }
+});
+
 // ===== Ещё =====
 function openMore() {
   const n = baliNow(); const st = sunTimes(new Date());
@@ -4775,11 +5228,17 @@ function openMore() {
       ${mi('flights', '#6366F1', 'M3 13l18-8-5 15-4-6z', 'Аэропорт', 'Вылеты и прилёты DPS', '', 'data-d="dep"')}
       ${mi('radar', '#EC2D9A', 'M12 4a8 8 0 1 0 8 8M12 9a3 3 0 1 0 3 3M12 12l6-6', 'Кто рядом', 'Люди в радиусе 1 км')}
     </div>
+    <div class="mgrp">Сообщество</div>
+    <div class="mlist">
+      ${mi('board', '#0EA5E9', 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5', 'Объявления', 'Поездки, работа, акции, компания')}
+      ${mi('fare', '#334155', 'M5 17h14l-2-6H7zM7 17v2M17 17v2M8.5 11l1.5-4h4l1.5 4', 'Калькулятор поездки', 'Цена на байке и авто')}
+    </div>
     <div class="mgrp">Справочник</div>
     <div class="mlist">
       ${mi('money', '#10B981', 'M4 7h16v10H4zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5', 'Деньги', 'Калькулятор рупий, обмен')}
       ${mi('prices', '#14B8A6', 'M4 12V5h7l9 9-7 7zM8.500 8.500h.01', 'Сколько стоит', 'Ориентир цен на острове')}
-      ${mi('phrases', '#8B5CF6', 'M4 5h16v11H9l-5 4z', 'Разговорник', '20 фраз на индонезийском', 'wide')}
+      ${mi('phrases', '#8B5CF6', 'M4 5h16v11H9l-5 4z', 'Разговорник', '20 фраз на индонезийском')}
+      ${mi('dayplan', '#F97316', 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4', 'План дня', 'Лучшие места рядом по порядку')}
     </div>
     <div class="mgrp">Моё</div>
     <div class="mlist">
