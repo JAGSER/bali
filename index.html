@@ -2042,7 +2042,8 @@ const Chars = {
     c.restore();
   },
   // SVG/картинка для анкеты и карточки человека
-  rigOf(av) { if (!av || !av.c) return null; const ids = Rig.ids(); if (!ids.length) return null; if (av.parts) { const r = Rig.compose(av.parts); if (r) return r; } if (av.c.startsWith('rig_')) { const r = Rig.get(av.c.slice(4)); if (r) return r; } let h = 0; for (const ch of av.c) h = (h * 31 + ch.charCodeAt(0)) | 0; return Rig.get(ids[Math.abs(h) % ids.length]); },
+  // у каждого человека — персонаж-марионетка; старые анкеты без выбранного персонажа получают постоянного по своим данным
+  rigOf(av) { if (!av) return null; const ids = Rig.ids(); if (!ids.length) return null; if (av.parts) { const r = Rig.compose(av.parts); if (r) return r; } const key = av.c || av._k || (av._k = JSON.stringify(av)); if (key.startsWith('rig_')) { const r = Rig.get(key.slice(4)); if (r) return r; } let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0; return Rig.get(ids[Math.abs(h) % ids.length]); },
   thumb(av) { const rg = Chars.rigOf(av); if (rg) { const id = Object.keys(Rig.map).find(k => Rig.map[k] === rg); return id ? Rig.thumb(id) : Rig.thumbP(rg); } const s = Chars.sprite(av); if (s && s._src) return s._src.src; return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avatarSVG(av || avRandom(), { pose: 'wave' })); },
 };
 
@@ -2063,50 +2064,63 @@ const Rig = {
   },
   // поза — набор чисел; все поля смешиваются линейно при смене действия (lt — секунды от начала действия)
   pose(anim, t, ph, lt) {
-    const o = { la: .05, ra: -.05, ll: 0, rl: 0, hd: 0, dy: 0, lly: 0, rly: 0, lls: 1, rls: 1, las: 1, ras: 1, sit: 0, sx: 1, sy: 1, roll: 0, lean: 0, bx: 0, tsy: 1, spin: 0 };
+    const o = { la: .05, ra: -.05, ll: 0, rl: 0, hd: 0, dy: 0, lls: 1, rls: 1, las: 1, ras: 1, sit: 0, sx: 1, sy: 1, roll: 0, lean: 0, bx: 0, tsy: 1 };
     if (lt === undefined) lt = t;
     switch (anim) {
-      case 'walk': { const s = Math.sin(t * 7 + ph), cq = Math.cos(t * 7 + ph); o.ll = s * .11; o.rl = -s * .11; o.lly = Math.max(0, s) * .075; o.rly = Math.max(0, -s) * .075; o.lls = 1 - Math.max(0, s) * .08; o.rls = 1 - Math.max(0, -s) * .08;
+      case 'walk': { const s = Math.sin(t * 7 + ph), cq = Math.cos(t * 7 + ph); o.ll = s * .06; o.rl = -s * .06; o.lls = 1 - Math.max(0, s) * .13; o.rls = 1 - Math.max(0, -s) * .13;
         o.roll = s * .04; o.hd = -s * .03; o.la = .05 - s * .17; o.ra = -.05 - s * .17; o.las = 1 - s * .05; o.ras = 1 + s * .05; o.dy = -Math.abs(cq) * .02; break; }
-      case 'run': { const r = Math.sin(t * 12 + ph), cq = Math.cos(t * 12 + ph); o.ll = r * .15; o.rl = -r * .15; o.lly = Math.max(0, r) * .13; o.rly = Math.max(0, -r) * .13; o.lls = 1 - Math.max(0, r) * .14; o.rls = 1 - Math.max(0, -r) * .14;
+      case 'run': { const r = Math.sin(t * 12 + ph), cq = Math.cos(t * 12 + ph); o.ll = r * .1; o.rl = -r * .1; o.lls = 1 - Math.max(0, r) * .24; o.rls = 1 - Math.max(0, -r) * .24;
         o.lean = .1; o.roll = r * .04; o.hd = -.04 - r * .03; o.la = .22 - r * .38; o.ra = -.22 - r * .38; o.las = 1 - r * .1; o.ras = 1 + r * .1; o.dy = -Math.abs(cq) * .055; o.sy = 1 + Math.abs(cq) * .03; o.sx = 1 - Math.abs(cq) * .02; break; }
       case 'wave': { const w = Math.sin(lt * 10); o.ra = -2.05 + w * .32; o.la = .08; o.hd = .07 + w * .015; o.roll = Math.sin(lt * 5) * .015; o.dy = -Math.abs(Math.sin(lt * 5)) * .008; break; }
-      case 'dance': { const w = lt * 6.5, d = Math.sin(w); o.bx = d * .035; o.roll = d * .05; o.hd = -d * .1; o.la = 1.85 + Math.max(0, d) * .7 - Math.max(0, -d) * .9; o.ra = -1.85 - Math.max(0, -d) * .7 + Math.max(0, d) * .9; o.lly = Math.max(0, -d) * .05; o.rly = Math.max(0, d) * .05; o.dy = -Math.abs(d) * .035; o.sy = 1 - Math.abs(Math.cos(w)) * .03; break; }
+      case 'dance': { const w = lt * 6.5, d = Math.sin(w); o.bx = d * .035; o.roll = d * .05; o.hd = -d * .1; o.la = 1.85 + Math.max(0, d) * .7 - Math.max(0, -d) * .9; o.ra = -1.85 - Math.max(0, -d) * .7 + Math.max(0, d) * .9; o.lls = 1 - Math.max(0, -d) * .08; o.rls = 1 - Math.max(0, d) * .08; o.dy = -Math.abs(d) * .035; o.sy = 1 - Math.abs(Math.cos(w)) * .03; break; }
       case 'jump': { const T = .9, q = (lt % T) / T, sn = Math.sin, PI = Math.PI;
         if (q < .18) { const a = sn(q / .18 * PI / 2); o.sy = 1 - .14 * a; o.sx = 1 + .1 * a; o.la = .05 + .3 * a; o.ra = -.05 - .3 * a; }
         else if (q < .72) { const u = (q - .18) / .54, air = 4 * u * (1 - u), up = Math.pow(sn(u * PI), .6); o.dy = -air * .42; o.sy = 1 + .07 * (1 - air) - .21 * Math.max(0, 1 - u / .15); o.sx = 1 - .05 * (1 - air) + .15 * Math.max(0, 1 - u / .15);
-          o.la = .35 + 2.1 * up; o.ra = -.35 - 2.1 * up; o.ll = .16 * air; o.rl = -.16 * air; o.lly = .1 * air; o.rly = .1 * air; o.lls = 1 - .12 * air; o.rls = 1 - .12 * air; }
+          o.la = .35 + 2.1 * up; o.ra = -.35 - 2.1 * up; o.ll = .16 * air; o.rl = -.16 * air; o.lls = 1 - .2 * air; o.rls = 1 - .2 * air; }
         else { const u = (q - .72) / .28, k = sn(u * PI) * (1 - u * .5); o.sy = 1 + .07 * Math.max(0, 1 - u / .15) - .13 * k; o.sx = 1 - .05 * Math.max(0, 1 - u / .15) + .09 * k; o.la = .05 + .3 * (1 - u); o.ra = -.05 - .3 * (1 - u); }
         break; }
       case 'sit': { const b = Math.sin(lt * 2.1 + ph); o.sit = 1; o.ll = .32; o.rl = -.32; o.lls = .45; o.rls = .45; o.la = .16; o.ra = -.16; o.tsy = 1 + b * .012; o.hd = Math.sin(lt * .9 + ph) * .03; break; }
-      case 'spin': { const T = 1, q = Math.min(1, lt / T), e = q < .5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q), up = Math.sin(q * Math.PI); o.spin = e * Math.PI * 4; o.dy = -up * .06; o.la = .05 + up * 1.0; o.ra = -.05 - up * 1.0; break; }
+      case 'spin': { const T = 1.4, q = Math.min(1, lt / T), up = Math.sin(q * Math.PI), w = q * Math.PI * 4; o.bx = Math.sin(w) * .06 * up; o.roll = Math.sin(w) * .12 * up; o.hd = -Math.sin(w) * .06 * up; o.dy = -Math.abs(Math.sin(w)) * .05 * up; o.la = .05 + up * 1.35; o.ra = -.05 - up * 1.35; o.lls = 1 - Math.max(0, Math.sin(w)) * .1 * up; o.rls = 1 - Math.max(0, -Math.sin(w)) * .1 * up; break; }
       default: { const b = Math.sin(t * 2.1 + ph); o.tsy = 1 + b * .013; o.la = .05 + b * .02; o.ra = -.05 - b * .02; o.hd = Math.sin(t * .9 + ph * 1.7) * .025; }
     }
     return o;
   },
-  // st — состояние конкретного человека: плавная смена действий, плавный разворот, своя фаза
+  // точки крепления считаются по самим картинкам: плечо — верх руки, бедро — верх ноги, плечи и таз — по контуру торса
+  span(q, f0, f1, widest) { const W = 40, H = Math.max(8, Math.round(W * q._h / q._w)); const cv = Rig._sc || (Rig._sc = document.createElement('canvas')); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, W, H); c.drawImage(q, 0, 0, W, H);
+    let d; try { d = c.getImageData(0, 0, W, H).data; } catch (e) { return { l: .2, r: .8 }; } let L = 0, R = 0, n = 0, best = -1;
+    for (let y = Math.floor(f0 * H); y <= Math.min(H - 1, Math.ceil(f1 * H)); y++) { let a = -1, b = -1; for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 90) { if (a < 0) a = x; b = x; } if (a < 0) continue;
+      if (widest) { if (b - a > best) { best = b - a; L = a; R = b + 1; n = 1; } } else { L += a; R += b + 1; n++; } }
+    return n ? { l: L / n / W, r: R / n / W } : { l: .2, r: .8 }; },
+  anch(P) { if (P._an) return P._an; const g = Rig.geo(P), A = {};
+    const arm = q => { const s = Rig.span(q, .02, .09), r = Math.min((s.r - s.l) * q._w / 2, q._h * .12); return { px: (s.l + s.r) / 2 * q._w, py: Math.max(r, q._h * .04), r }; };
+    const leg = q => { const s = Rig.span(q, .02, .08); return { px: (s.l + s.r) / 2 * q._w, py: q._h * .05, w: (s.r - s.l) * q._w }; };
+    A.la = arm(P.larm); A.ra = arm(P.rarm); A.ll = leg(P.lleg); A.rl = leg(P.rleg);
+    const sh = Rig.span(P.torso, .05, .2, true), hp = Rig.span(P.torso, .72, .95, true);
+    A.shL = sh.l * g.tW - g.tW / 2 + A.la.r * .75; A.shR = sh.r * g.tW - g.tW / 2 - A.ra.r * .75; A.shY = g.tH * .07 + Math.max(A.la.r, A.ra.r) * .8;
+    const hc = (hp.l + hp.r) / 2 * g.tW - g.tW / 2, sep = Math.max((hp.r - hp.l) * g.tW * .5, (A.ll.w + A.rl.w) / 2 * .92); A.hipL = hc - sep / 2; A.hipR = hc + sep / 2;
+    return (P._an = A); },
+  // st — состояние конкретного человека: плавная смена действий, своя фаза. Персонаж всегда лицом к зрителю, не зеркалится.
   draw(c, P, X, Y, h, anim, t, face, ph = 0, st) {
-    const g = Rig.geo(P); const k = h / g.total; let o, fk = face < 0 ? -1 : 1;
+    const g = Rig.geo(P), A = Rig.anch(P); const k = h / g.total; let o, fk = face < 0 ? -1 : 1;
     if (st) { const now = performance.now(); if (st.ph === undefined) { st.ph = Math.random() * 6.28; st.an = anim; st.t0 = now - 1e4; st.fk = fk; st.lt = now; }
       if (st.an !== anim) { st.from = st.o; st.an = anim; st.t0 = now; }
-      const fd = Math.min(.1, (now - st.lt) / 1000); st.lt = now; st.fk += (fk - st.fk) * Math.min(1, fd * 16); fk = Math.abs(st.fk) < .08 ? (st.fk < 0 ? -.08 : .08) : st.fk;
+      const fd = Math.min(.1, (now - st.lt) / 1000); st.lt = now; st.fk += (fk - st.fk) * Math.min(1, fd * 10); fk = st.fk;
       o = Rig.pose(anim, t, ph + st.ph, (now - st.t0) / 1000);
       if (st.from) { const m = (now - st.t0) / 170; if (m >= 1) st.from = null; else { const e = m * m * (3 - 2 * m), f = st.from; for (const q in o) o[q] = f[q] + (o[q] - f[q]) * e; } }
       st.o = o;
     } else o = Rig.pose(anim, t, ph);
     c.save(); c.translate(X, Y);
     const air = Math.min(1, -o.dy / .42), shk = 1 - air * .45; c.fillStyle = 'rgba(20,10,50,' + (.16 - air * .08).toFixed(3) + ')'; c.beginPath(); c.ellipse(0, 0, h * .2 * shk, h * .055 * shk, 0, 0, 7); c.fill();
-    c.translate(o.bx * h, o.dy * h); c.scale(k * fk * o.sx * (Math.cos(o.spin) || .01), k * o.sy); c.rotate(o.roll + o.lean);
-    const limb = (q, x, y, a, sy) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(1, sy); c.drawImage(q, -q._w / 2, -q._w * .12, q._w, q._h); c.restore(); };
-    const lx = Math.min(g.tW * .24, Math.max(P.lleg._w, P.rleg._w) * .42); const lap = g.tH * .16;
-    c.translate(0, o.sit * g.legH * .5);
-    const legs = () => { limb(P.lleg, -lx, g.hipY - lap + P.lleg._w * .12 - o.lly * g.legH, o.ll, o.lls); limb(P.rleg, lx, g.hipY - lap + P.rleg._w * .12 - o.rly * g.legH, o.rl, o.rls); };
+    c.translate(o.bx * h, o.dy * h); c.scale(k * o.sx, k * o.sy); c.rotate(o.roll + o.lean * fk); // в беге корпус наклонён в сторону движения
+    const limb = (q, a, x, y, rot, sy) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(1, sy); c.drawImage(q, -a.px, -a.py, q._w, q._h); c.restore(); };
+    const lap = g.tH * .16; c.translate(0, o.sit * g.legH * .5);
+    const legY = g.hipY - lap, legs = () => { limb(P.lleg, A.ll, A.hipL, legY + A.ll.py, o.ll, o.lls); limb(P.rleg, A.rl, A.hipR, legY + A.rl.py, o.rl, o.rls); };
     if (o.sit < .5) legs();
     // торс «дышит» от линии бёдер; руки и голова едут вместе с его верхом
-    const tH = g.tH * o.tsy, tTop = g.hipY - tH, ax = g.tW / 2 - P.larm._w * .3, ay = tTop + tH * .12 + P.larm._w * .12;
+    const tH = g.tH * o.tsy, tTop = g.hipY - tH;
     c.drawImage(P.torso, -g.tW / 2, tTop, g.tW, tH);
     if (o.sit >= .5) legs(); // сидя ноги вытянуты к зрителю — поверх торса
-    limb(P.larm, -ax, ay, o.la, o.las); limb(P.rarm, ax, ay, o.ra, o.ras);
+    limb(P.larm, A.la, A.shL, tTop + A.shY, o.la, o.las); limb(P.rarm, A.ra, A.shR, tTop + A.shY, o.ra, o.ras);
     c.save(); c.translate(0, tTop + P.head._h * .1); c.rotate(o.hd - o.roll * .5); c.drawImage(P.head, -P.head._w / 2, -P.head._h, P.head._w, P.head._h); c.restore();
     c.restore();
   },
@@ -2118,6 +2132,9 @@ const Rig = {
     const g = Rig.geo(P); const H = 300, k = H / g.total; const cv = document.createElement('canvas'); cv.width = Math.ceil(Math.max(g.tW + P.larm._w * 1.6, P.head._w) * k) + 20; cv.height = H + 16;
     Rig.draw(cv.getContext('2d'), P, cv.width / 2, H + 8, H, 'idle', 0, 1); return (Rig._th[id] = cv.toDataURL()); },
 };
+
+// маленький портрет человека в списках — тот же персонаж, что ходит по карте
+function avImg(av) { return Rig.ids().length ? `<img src="${Chars.thumb(av)}" alt="" style="width:100%;height:150%;object-fit:cover;object-position:50% 8%">` : avatarSVG(av, { face: 'calm' }); }
 
 // ===== Мой персонаж =====
 const Me = {
@@ -3159,7 +3176,7 @@ function glInit() {
     const G = PIXI.BatchShaderGenerator && PIXI.BatchShaderGenerator.prototype; if (G && !G._sharp) { const f = G.generateSampleSrc; G.generateSampleSrc = function (n) { return f.call(this, n).replace(/vTextureCoord\)/g, 'vTextureCoord, -0.5)'); }; G._sharp = 1; }
     const app = new PIXI.Application({ view: cv, resizeTo: Map2D.cv, antialias: true, backgroundColor: 0x1E88E0, resolution: Math.min(window.devicePixelRatio || 1, 2), autoDensity: true, autoStart: false, powerPreference: 'high-performance' });
     GL.app = app; app.ticker.stop();
-    GL.waves = new PIXI.TilingSprite(glWaveTex(), 100, 100); app.stage.addChild(GL.waves);
+    GL.waves = new PIXI.TilingSprite(glWaveTex(), 100, 100); app.stage.addChild(GL.waves); GL.waves2 = new PIXI.TilingSprite(glWaveTex(), 100, 100); app.stage.addChild(GL.waves2);
     GL.world = new PIXI.Container(); app.stage.addChild(GL.world);
     for (const n of ['halo', 'land', 'jungle', 'terr', 'lakes', 'roadsLo', 'roadsHiO', 'roadsHiF', 'traffic', 'decor', 'volc']) { const c = new PIXI.Container(); GL.L[n] = c; GL.world.addChild(c); }
     GL.L.decor.sortableChildren = true;
@@ -3176,7 +3193,7 @@ GL.build = function () {
   const M = Map2D; GL.step = Night.step;
   for (const n of ['halo', 'land', 'jungle', 'terr', 'lakes', 'volc']) GL.L[n].removeChildren().forEach(c => c.destroy({ children: true }));
   const sea = glNC(SEA_COL); GL.app.renderer.background.color = glHex(sea);
-  GL.waves.tint = Night.step ? 0x9fb4d0 : 0xffffff;
+  GL.waves.tint = Night.step ? 0x9fb4d0 : 0xffffff; if (GL.waves2) GL.waves2.tint = GL.waves.tint;
   // берег: 4 полосы прибоя (непрозрачные, заранее смешаны с морем) + песок
   const c1 = glOver(sea, Night.c('rgba(40,170,240,.45)')), c2 = glOver(c1, Night.c('rgba(70,200,250,.6)')), c3 = glOver(c2, Night.c('rgba(140,228,255,.85)')), c4 = glOver(c3, Night.c('rgba(255,255,255,.95)')), sand = glNC('#F4DA9E');
   const coast = []; for (const p of M.land) { const a = p.a; for (let q = 0; q < a.length; q += 2) { const q2 = (q + 2) % a.length; coast.push([a[q], a[q + 1], a[q2], a[q2 + 1], 0, [0, 0, 0], [0, 0, 0]]); } }
@@ -3246,8 +3263,9 @@ GL.render = function (now) {
   const cam = M.cx.toFixed(5) + ',' + M.cy.toFixed(5) + ',' + s.toFixed(4) + ',' + M.W + 'x' + M.H + '|' + [...M.enabled].join(',') + M.openOnly + M.favOnly + (M.focusIds ? M.focusIds.size : '');
   GL._t0 = performance.now(); if (cam === GL.lastCam && !GL.dirty && !GL.pend) return; GL.pend = false; GL.lastCam = cam; GL.dirty = false;
   const W = M.W, H = M.H; GL.world.scale.set(s); GL.world.position.set(W / 2 - M.cx * s, H / 2 - M.cy * s);
-  // волны: экранная текстура, сдвигается вместе с картой
-  GL.waves.visible = s > 1.2; GL.waves.width = W; GL.waves.height = H; GL.waves.tilePosition.set(((W / 2 - M.cx * s) % 180), ((H / 2 - M.cy * s) % 180));
+  // волны приклеены к карте: рисунок растёт вместе с масштабом, а при удвоении масштаба плавно сменяется вдвое более мелким (два слоя с перетеканием)
+  { const f = Math.log2(Math.max(.01, s)), n = Math.floor(f), fr = f - n, ox = W / 2 - M.cx * s, oy = H / 2 - M.cy * s, mod = (v, m) => ((v % m) + m) % m;
+    [[GL.waves, s / Math.pow(2, n), 1 - fr], [GL.waves2, s / Math.pow(2, n + 1), fr]].forEach(([w, k, al]) => { w.visible = s > 1.2 && al > .01; w.alpha = al; w.width = W; w.height = H; w.tileScale.set(k); w.tilePosition.set(mod(ox, 180 * k), mod(oy, 180 * k)); }); }
   // берег
   const hw = [Math.max(26, Math.min(130, 1.6 * s)), Math.max(14, Math.min(70, .8 * s)), Math.max(7, Math.min(32, .36 * s)), Math.max(3.5, Math.min(12, .12 * s)), Math.max(2.5, Math.min(18, .14 * s))];
   GL.halo.forEach((m, i) => { const u = m.shader.uniforms; u.uScale = s; u.uW.fill(0); u.uW[0] = hw[i] / 2; });
@@ -3987,7 +4005,7 @@ function showOnboarding(edit) {
   <div class="onb-card">
     ${edit ? '' : `<div class="onb-hero"><img src="${document.getElementById('d-hero').textContent}" alt="Иллюстрированная карта Бали с персонажами"><div class="onb-hero-t"><b>Живая карта Бали</b><span>Все места острова, люди рядом, события и маршруты. Без регистрации — только короткая анкета.</span></div></div>`}
     <div class="onb-body">
-      <div class="onb-prev"><img id="avPrev" class="bob" alt="Ваш персонаж"></div>
+      <div class="onb-prev">${Rig.ids().length ? '<canvas id="avCv" width="260" height="420" role="img" aria-label="Ваш персонаж. Нажмите, чтобы посмотреть движения" style="width:130px;height:210px;cursor:pointer"></canvas>' : '<img id="avPrev" class="bob" alt="Ваш персонаж">'}</div>
       <div class="row-btns" style="justify-content:center"><button class="btn primary sm" id="fRand">Случайный персонаж</button></div>
       ${hasSpr ? `<div class="tabs"><button data-t="ready" class="${tab === 'ready' ? 'on' : ''}">Выбрать готового</button><button data-t="build" class="${tab === 'build' ? 'on' : ''}">Собрать по деталям</button></div>` : ''}
       <div id="tReady" ${tab === 'ready' ? '' : 'hidden'}>
@@ -3995,7 +4013,7 @@ function showOnboarding(edit) {
         <label class="lbl">Цвет одежды</label><input type="range" id="fHue" min="-180" max="180" step="5" value="${cur.av.hue || 0}" class="rng">
       </div>
       <div id="tBuild" ${tab === 'build' ? '' : 'hidden'}>
-        ${Rig.ids().length ? ['head', 'torso', 'arms', 'legs'].map(k => `<div class="rp" data-k="${k}"><button class="rpb" data-d="-1" aria-label="Назад">‹</button><span>${{ head: 'Голова и причёска', torso: 'Одежда', arms: 'Руки', legs: 'Ноги и обувь' }[k]}</span><button class="rpb" data-d="1" aria-label="Вперёд">›</button></div>`).join('') : `        <label class="lbl">Кожа</label>${sw('skin', AV.skins, true)}
+        ${Rig.ids().length ? ['head', 'torso', 'arms', 'legs'].map(k => `<label class="lbl">${{ head: 'Голова и причёска', torso: 'Одежда', arms: 'Руки', legs: 'Ноги и обувь' }[k]}</label><div class="rps" data-k="${k}" style="display:flex;gap:6px;overflow-x:auto;padding:6px;background:#f3eefc;border-radius:14px;scroll-snap-type:x proximity"></div>`).join('') : `        <label class="lbl">Кожа</label>${sw('skin', AV.skins, true)}
         <label class="lbl">Причёска</label>${sw('hair', AV.hairStyles, false, AV.hairNames)}
         <label class="lbl">Цвет волос</label>${sw('hairC', AV.hairColors, true)}
         <label class="lbl">Верх</label>${sw('top', AV.tops, false, AV.topNames)}${sw('topC', AV.topColors, true)}
@@ -4017,10 +4035,21 @@ function showOnboarding(edit) {
       ${edit ? '<button class="btn ghost" id="fCancel">Отмена</button>' : ''}
     </div>
   </div>`;
-  const prev = () => { const im = $('#avPrev'); im.src = Chars.thumb(cur.av); im.style.filter = cur.av.c && cur.av.hue ? `hue-rotate(${cur.av.hue}deg)` : ''; renderSel(); };
-  const renderSel = () => { ov.querySelectorAll('.gi').forEach(b => b.classList.toggle('on', b.dataset.c === cur.av.c)); ov.querySelectorAll('#tBuild .sw-row[data-key]').forEach(row => row.querySelectorAll('button').forEach(x => x.classList.toggle('on', pav[row.dataset.key] === x.dataset.v))); };
+  // живой персонаж в анкете: тот же, что ходит по карте; нажатие показывает его движения по очереди
+  const cv = $('#avCv'), cst = {}, PV = ['wave', 'walk', 'jump', 'sit', 'spin', 'run']; let pvAnim = 'wave', pvUntil = performance.now() + 1800, pvI = 0;
+  if (cv) { const loop = () => { if (ov.hidden || !cv.isConnected) return; requestAnimationFrame(loop); const c = cv.getContext('2d'), now = performance.now(); c.clearRect(0, 0, cv.width, cv.height); if (now > pvUntil) pvAnim = 'idle';
+      const rg = Chars.rigOf(cur.av); if (rg) Rig.draw(c, rg, cv.width / 2, cv.height - 22, 270, pvAnim, now / 1000 * (pvAnim === 'run' ? .8 : 1), 1, 0, cst); }; requestAnimationFrame(loop);
+    cv.onclick = () => { pvAnim = PV[pvI++ % PV.length]; pvUntil = performance.now() + ({ jump: 1800, spin: 1400, sit: 2500 }[pvAnim] || 2200); }; }
+  const partCv = (id, k) => { const P = Rig.get(id), q = k === 'head' ? [P.head] : k === 'torso' ? [P.torso] : k === 'arms' ? [P.larm, P.rarm] : [P.lleg, P.rleg]; const c = document.createElement('canvas'); c.width = c.height = 112; c.style.cssText = 'width:56px;height:56px;display:block'; const g = c.getContext('2d');
+    const W = q.reduce((a, x) => a + x._w, 0) + (q.length - 1) * 8, H = Math.max(...q.map(x => x._h)), f = Math.min(104 / W, 104 / H); let x = (112 - W * f) / 2; for (const im of q) { g.drawImage(im, x, (112 - im._h * f) / 2, im._w * f, im._h * f); x += (im._w + 8) * f; } return c; };
+  const fillParts = () => { ov.querySelectorAll('#tBuild .rps').forEach(row => { if (row._f) return; row._f = 1; const k = row.dataset.k; for (const id of RIDS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-label', 'Вариант'); b.style.cssText = 'flex:0 0 auto;padding:3px;border:3px solid transparent;border-radius:12px;background:#fff;cursor:pointer;scroll-snap-align:center'; b.appendChild(partCv(id, k)); row.appendChild(b); }
+      row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; parts[k] = b.dataset.id; cur.av = { c: 'rig_' + parts.head, parts: { ...parts } }; prev(); }); }); };
+  const prev = () => { const im = $('#avPrev'); if (im) { im.src = Chars.thumb(cur.av); im.style.filter = cur.av.c && cur.av.hue ? `hue-rotate(${cur.av.hue}deg)` : ''; } if (cv) { cv.style.filter = cur.av.c && cur.av.hue && !cur.av.parts ? `hue-rotate(${cur.av.hue}deg)` : ''; if (pvAnim === 'idle') { pvAnim = 'wave'; pvUntil = performance.now() + 1200; } } renderSel(); };
+  const renderSel = () => { ov.querySelectorAll('.gi').forEach(b => b.classList.toggle('on', b.dataset.c === cur.av.c)); ov.querySelectorAll('#tBuild .sw-row[data-key]').forEach(row => row.querySelectorAll('button').forEach(x => x.classList.toggle('on', pav[row.dataset.key] === x.dataset.v)));
+    ov.querySelectorAll('#tBuild .rps').forEach(row => row.querySelectorAll('button').forEach(x => { const on = parts[row.dataset.k] === x.dataset.id; x.style.borderColor = on ? '#7B2FF7' : 'transparent'; x.setAttribute('aria-pressed', on); })); };
+  if (tab === 'build' && RIDS.length) fillParts();
   prev();
-  ov.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; ov.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $('#tReady').hidden = tab !== 'ready'; $('#tBuild').hidden = tab !== 'build'; cur.av = tab === 'build' ? (RIDS.length ? { c: 'rig_' + parts.head, parts: { ...parts } } : { ...pav }) : (cur.av.c ? cur.av : Chars.random()); prev(); });
+  ov.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; ov.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); $('#tReady').hidden = tab !== 'ready'; $('#tBuild').hidden = tab !== 'build'; if (tab === 'build' && RIDS.length) fillParts(); cur.av = tab === 'build' ? (RIDS.length ? { c: 'rig_' + parts.head, parts: { ...parts } } : { ...pav }) : (cur.av.c ? cur.av : Chars.random()); prev(); });
   const gal = $('#gal'); if (gal) gal.addEventListener('click', e => { const b = e.target.closest('.gi'); if (!b) return; cur.av = { c: b.dataset.c, hue: +$('#fHue').value || 0 }; if (b.dataset.c.startsWith('rig_')) { const id = b.dataset.c.slice(4); for (const k in parts) parts[k] = id; } prev(); });
   const hue = $('#fHue'); if (hue) hue.addEventListener('input', () => { if (cur.av.c) { cur.av.hue = +hue.value; prev(); } });
   ov.querySelectorAll('#tBuild .rp').forEach(row => row.addEventListener('click', e => { const b = e.target.closest('.rpb'); if (!b) return; const k = row.dataset.k; const i = RIDS.indexOf(parts[k]); parts[k] = RIDS[(i + +b.dataset.d + RIDS.length) % RIDS.length]; cur.av = { c: 'rig_' + parts.head, parts: { ...parts } }; prev(); }));
@@ -4248,7 +4277,27 @@ function openFavs() {
     ${L.length ? `<div class="row-btns"><button class="btn ${Map2D.favOnly ? 'primary' : ''}" data-act="favmap">${Map2D.favOnly ? 'Показать всё на карте' : 'Показать только их на карте'}</button></div>
     <div class="list">${L.map(q => `<div class="favrow"><button class="li" data-act="place" data-id="${q.id}"><i style="background:${CATS[q.c].col}"></i><b>${esc(q.nr && q.r <= 2 ? q.nr : q.n)}</b><span>${esc([q.sub || CATS[q.c].ru, q.ar, Map2D.me ? fmtKm(kmBetween(Map2D.me.lat, Map2D.me.lng, q.y, q.x)) : ''].filter(Boolean).join(' · '))}</span></button><button class="unfav" data-act="unfav" data-id="${q.id}" aria-label="Убрать">✕</button></div>`).join('')}</div>` : ''}`);
 }
-document.addEventListener('click', e => { const im = e.target.closest && e.target.closest('.pgal img'); if (im) { const d = document.createElement('div'); d.id = 'lbox'; d.innerHTML = `<img src="${im.src}" alt="">`; d.onclick = () => d.remove(); document.body.appendChild(d); return; } });
+// просмотр фото места: все картинки галереи листаются пальцем, стрелками на экране и на клавиатуре; закрытие — крестик, Esc или нажатие мимо фото
+function openLightbox(im) {
+  const all = [...im.parentNode.querySelectorAll('img')], n = all.length; let i = Math.max(0, all.indexOf(im));
+  const old = document.getElementById('lbx'); if (old) old.remove();
+  const d = document.createElement('div'); d.id = 'lbx'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Фото места');
+  d.style.cssText = 'position:fixed;inset:0;z-index:999;background:rgba(20,12,36,.92);display:flex;flex-direction:column;touch-action:pan-x';
+  const btn = 'position:absolute;border:0;border-radius:50%;width:48px;height:48px;background:rgba(255,255,255,.16);color:#fff;font:900 24px Nunito,sans-serif;cursor:pointer;z-index:2';
+  d.innerHTML = `<div id="lbxS" style="flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch">${all.map(x => `<div style="flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;scroll-snap-stop:always;padding:56px 8px 44px;box-sizing:border-box"><img src="${x.src}" alt="" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:14px"></div>`).join('')}</div>
+    <button id="lbxX" aria-label="Закрыть" style="${btn};top:10px;right:10px">✕</button>
+    ${n > 1 ? `<button id="lbxP" aria-label="Предыдущее фото" style="${btn};left:10px;top:50%;margin-top:-24px">‹</button><button id="lbxN" aria-label="Следующее фото" style="${btn};right:10px;top:50%;margin-top:-24px">›</button><div id="lbxC" style="position:absolute;left:0;right:0;bottom:14px;text-align:center;color:#fff;font:800 14px Nunito,sans-serif;pointer-events:none"></div>` : ''}`;
+  document.body.appendChild(d);
+  const S = d.querySelector('#lbxS'), C = d.querySelector('#lbxC'), P = d.querySelector('#lbxP'), N = d.querySelector('#lbxN');
+  const upd = () => { if (C) C.textContent = (i + 1) + ' / ' + n; if (P) P.style.opacity = i > 0 ? 1 : .3; if (N) N.style.opacity = i < n - 1 ? 1 : .3; };
+  const go = (k, smooth) => { i = Math.max(0, Math.min(n - 1, k)); S.scrollTo({ left: i * S.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); upd(); };
+  const close = () => { d.remove(); document.removeEventListener('keydown', key, true); };
+  const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'ArrowRight') go(i + 1, true); else if (e.key === 'ArrowLeft') go(i - 1, true); };
+  S.addEventListener('scroll', () => { const k = Math.round(S.scrollLeft / Math.max(1, S.clientWidth)); if (k !== i) { i = k; upd(); } }, { passive: true });
+  d.addEventListener('click', e => { if (e.target.id === 'lbxP') go(i - 1, true); else if (e.target.id === 'lbxN') go(i + 1, true); else if (e.target.tagName !== 'IMG') close(); });
+  document.addEventListener('keydown', key, true); go(i, false);
+}
+document.addEventListener('click', e => { const im = e.target.closest && e.target.closest('.pgal img'); if (im) { openLightbox(im); return; } });
 function openPlace(p) {
   Map2D.selected = p; Map2D.dirty = true;
   const cat = CATS[p.c]; const o = isOpenNow(p.h); const fav = Map2D.favs.has(p.id);
@@ -4469,9 +4518,9 @@ function renderPeople(open) {
   const html = `<div class="sh-h"><h3>Люди на острове</h3><p class="mut">${Net.online()} онлайн${Object.keys(byD).length ? ' · ' + Object.entries(byD).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d, n]) => esc(d) + ' ' + n).join(', ') : ''}</p></div>
     ${App.pendingShare ? `<div class="tip"><b>Приглашение</b> ${esc(App.pendingShare)} — выберите человека или общий чат.</div>` : ''}
     <button class="li big" data-act="pubchat"><i style="background:linear-gradient(135deg,#EC2D9A,#7B2FF7)"></i><b>Общий чат острова</b><span>${App.publicChat.length ? esc(App.publicChat[App.publicChat.length - 1].text.slice(0, 50)) : 'Спросите совета у всех, кто сейчас на карте'}</span></button>
-    ${chats.length ? `<h4>Переписки</h4><div class="list">${chats.map(([id, c]) => `<button class="li" data-act="chat" data-id="${esc(id)}"><i class="avi">${c.av ? avatarSVG(c.av, { face: 'calm' }) : ''}</i><b>${esc(c.name || 'Гость')}${c.unread ? ` <em class="badge">${c.unread}</em>` : ''}</b><span>${esc((c.msgs[c.msgs.length - 1] || {}).text || '').slice(0, 60)}</span></button>`).join('')}</div>` : ''}
+    ${chats.length ? `<h4>Переписки</h4><div class="list">${chats.map(([id, c]) => `<button class="li" data-act="chat" data-id="${esc(id)}"><i class="avi">${c.av ? avImg(c.av) : ''}</i><b>${esc(c.name || 'Гость')}${c.unread ? ` <em class="badge">${c.unread}</em>` : ''}</b><span>${esc((c.msgs[c.msgs.length - 1] || {}).text || '').slice(0, 60)}</span></button>`).join('')}</div>` : ''}
     <h4>Сейчас онлайн</h4>
-    <div class="list">${peers.length ? peers.map(p => `<button class="li" data-act="person" data-id="${esc(p.id)}"><i class="avi">${avatarSVG(p.av, { face: 'calm' })}</i><b>${esc(p.n)} <small>${esc(p.c)}</small></b><span>${p.pos ? esc(districtOf(p.pos[0], p.pos[1])) + (me ? ' · ' + fmtKm(dist(p)) : '') : 'скрыл(а) геопозицию'}${p.ab ? ' · ' + esc(p.ab.slice(0, 50)) : ''}</span></button>`).join('') : '<p class="mut">Пока никого, кроме вас. Поделитесь ссылкой на карту с друзьями — и они появятся здесь.</p>'}</div>
+    <div class="list">${peers.length ? peers.map(p => `<button class="li" data-act="person" data-id="${esc(p.id)}"><i class="avi">${avImg(p.av)}</i><b>${esc(p.n)} <small>${esc(p.c)}</small></b><span>${p.pos ? esc(districtOf(p.pos[0], p.pos[1])) + (me ? ' · ' + fmtKm(dist(p)) : '') : 'скрыл(а) геопозицию'}${p.ab ? ' · ' + esc(p.ab.slice(0, 50)) : ''}</span></button>`).join('') : '<p class="mut">Пока никого, кроме вас. Поделитесь ссылкой на карту с друзьями — и они появятся здесь.</p>'}</div>
     <div class="row-btns"><button class="btn ghost" data-act="profile">Моя анкета и приватность</button></div>
     <p class="mut sm">${Net.mode().length ? 'Связь: ' + Net.mode().map(m => m === 'room' ? 'комната Claude' : 'открытый сервер').join(' + ') + '.' : 'Подключаюсь…'} Не отправляйте в чат пароли, номера карт и документы.</p>`;
   if (open) openSheet('people', html); else if (App.sheet === 'people') $('#sheetBody').innerHTML = html;
@@ -4616,10 +4665,10 @@ function openTime() {
 function openRadar() {
   const me = Map2D.me; const peers = [...Net.peers.values()].filter(p => p.pos);
   const L = me ? peers.map(p => ({ p, d: kmBetween(me.lat, me.lng, p.pos[0], p.pos[1]) })).filter(x => x.d <= 1).sort((a, b) => a.d - b.d) : [];
-  const R = 120 * UIK; const dots = L.map(({ p, d }, i) => { const a = (i * 2.4) % 6.283; const r = Math.min(R - 14, d * R); return `<button class="rdot" data-act="person" data-id="${esc(p.id)}" style="left:${R + Math.cos(a) * r}px;top:${R + Math.sin(a) * r}px" title="${esc(p.n)}"><i class="avi">${avatarSVG(p.av, { face: 'calm' })}</i></button>`; }).join('');
+  const R = 120 * UIK; const dots = L.map(({ p, d }, i) => { const a = (i * 2.4) % 6.283; const r = Math.min(R - 14, d * R); return `<button class="rdot" data-act="person" data-id="${esc(p.id)}" style="left:${R + Math.cos(a) * r}px;top:${R + Math.sin(a) * r}px" title="${esc(p.n)}"><i class="avi">${avImg(p.av)}</i></button>`; }).join('');
   openSheet('radar', `<div class="sh-h"><h3>Кто рядом</h3><p class="mut">${me ? (L.length ? L.length + ' ' + plural(L.length, 'человек', 'человека', 'человек') + ' в радиусе 1 км' : 'В радиусе 1 км пока никого') : 'Сначала определите себя: «Где я» или долгое нажатие на карту'}</p></div>
     <div class="radar" style="width:${R * 2}px;height:${R * 2}px"><i class="rr" style="inset:0"></i><i class="rr" style="inset:${R * .33}px"></i><i class="rr" style="inset:${R * .66}px"></i><b class="rme"></b><em class="rsweep"></em>${dots}</div>
-    ${L.length ? `<div class="list">${L.map(({ p, d }) => `<button class="li" data-act="person" data-id="${esc(p.id)}"><i class="avi">${avatarSVG(p.av, { face: 'calm' })}</i><b>${esc(p.n)} <small>${esc(p.c || '')}</small></b><span>${fmtKm(d)}${p.ab ? ' · ' + esc(p.ab.slice(0, 60)) : ''}</span></button>`).join('')}</div>` : `<p class="mut sm">Радар видит только тех, кто включил «Показывать меня на карте». Поделитесь ссылкой на карту с друзьями — и они появятся здесь.</p>`}
+    ${L.length ? `<div class="list">${L.map(({ p, d }) => `<button class="li" data-act="person" data-id="${esc(p.id)}"><i class="avi">${avImg(p.av)}</i><b>${esc(p.n)} <small>${esc(p.c || '')}</small></b><span>${fmtKm(d)}${p.ab ? ' · ' + esc(p.ab.slice(0, 60)) : ''}</span></button>`).join('')}</div>` : `<p class="mut sm">Радар видит только тех, кто включил «Показывать меня на карте». Поделитесь ссылкой на карту с друзьями — и они появятся здесь.</p>`}
     <div class="row-btns"><button class="btn ghost" data-act="profile">Моя анкета и приватность</button></div>`);
 }
 // ===== Штампы районов =====
