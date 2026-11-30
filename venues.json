@@ -1,0 +1,1262 @@
+{
+ "checked": "2026-11-30",
+ "venues": {
+  "c183": {
+   "name": "Potato Head Beach Club",
+   "status": "open",
+   "hours": "вс-чт 10:00-00:00, пт-сб 10:00-02:00",
+   "weekly": [
+    {
+     "day": "daily",
+     "time": "",
+     "title": "Резидент-диджеи и живая музыка",
+     "note": "Точного расписания на сайте нет"
+    },
+    {
+     "day": "fri",
+     "time": "",
+     "title": "Archipelago Ensemble: закатное выступление",
+     "note": "С заката до ночи, сентябрь 2026; продление не подтверждено"
+    },
+    {
+     "day": "sun",
+     "time": "17:00",
+     "title": "Sunday Circle: поп-ап маркет и музыка",
+     "note": "Серия лета 2025 (17:00-22:00), актуальность не подтверждена"
+    }
+   ],
+   "promos": [
+    {
+     "title": "Сбор за вход 16:00-18:30",
+     "note": "IDR 200,000, засчитывается в выбранные напитки; в остальное время вход свободный, без мин. депозита",
+     "when": "ежедневно 16:00-18:30"
+    },
+    {
+     "title": "Golden Hour Duo",
+     "note": "Второй напиток в подарок при заказе одного, время не указано",
+     "when": "ежедневно"
+    }
+   ],
+   "events": [
+    {
+     "date": "2026-12-31",
+     "title": "NYE 2026 в Desa Potato Head",
+     "note": "The Avalanches (DJ set), Danilo Plessow (MCDE), Dita, Dea, Kiwed, Gero; электроника до 02:00",
+     "price": "не найдено"
+    }
+   ],
+   "entry": "Свободный вход, кроме 16:00-18:30 (IDR 200,000 в счёт напитков); дейбеды бронируются онлайн, цены не указаны",
+   "sources": [
+    {
+     "url": "https://seminyak.potatohead.co/feast/beach-club",
+     "what": "часы, вход, акции",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://seminyak.potatohead.co/experience/archipelago-ensemble-11sep2026",
+     "what": "пятничная серия",
+     "asof": "2026-09"
+    },
+    {
+     "url": "https://seminyak.potatohead.co/experience/sunday-circle-with-zodiac-music-by-sam-archie",
+     "what": "Sunday Circle",
+     "asof": "2025-07-20"
+    },
+    {
+     "url": "https://www.whatsnewindonesia.com/bali/best-places-celebrate-new-year-bali-best-parties-island",
+     "what": "лайнап NYE",
+     "asof": "2026-11-18"
+    },
+    {
+     "url": "https://thehoneycombers.com/bali/new-years-eve-bali-whats-on/",
+     "what": "NYE, до 02:00",
+     "asof": "2026-11-26"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Календарь событий на сайте грузится динамически и не читается. Еженедельные серии видны только по отдельным прошлым страницам."
+  },
+  "c184": {
+   "name": "FINNS Beach Club",
+   "status": "open",
+   "hours": "10:00-00:00 ежедневно (по карте; на офиц. страницах часы не прочитаны)",
+   "weekly": [
+    {
+     "day": "daily",
+     "time": "",
+     "title": "Вечеринка весь день: диджеи и живые вокалисты",
+     "note": "Так на странице событий за каждый день"
+    },
+    {
+     "day": "daily",
+     "time": "",
+     "title": "Закатная вечеринка",
+     "note": "По гиду The Beat Bali"
+    }
+   ],
+   "promos": [
+    {
+     "title": "Happy hour 2 по цене 1",
+     "note": "Во всех зонах клуба, включая бесплатные пати-зоны и бары",
+     "when": "ежедневно 20:00-21:00"
+    },
+    {
+     "title": "Шоты для девушек",
+     "note": "Бесплатные шоты для девушек в ресторане Monsoon (статья января 2026)",
+     "when": "каждый вечер"
+    },
+    {
+     "title": "Black Friday Sale",
+     "note": "Скидки на бронирования онлайн, условия не раскрыты",
+     "when": "конец ноября 2026"
+    }
+   ],
+   "events": [
+    {
+     "date": "2026-11-26",
+     "title": "FINNS Party Week",
+     "note": "26 ноября - 2 декабря, вечеринки весь день",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-30",
+     "title": "New Year's Eve Festival 2026",
+     "note": "30-31 декабря, лайнап не объявлен на странице",
+     "price": "3000000 (валюта и тип билета не указаны)"
+    }
+   ],
+   "entry": "Вход в стандартные зоны бесплатный; дейбеды и пакеты через bookings.finnsbeachclub.com, цены не найдены",
+   "sources": [
+    {
+     "url": "https://finnsbeachclub.com/happy-hour/",
+     "what": "happy hour",
+     "asof": "2026-11-26"
+    },
+    {
+     "url": "https://finnsbeachclub.com/upcoming-events/",
+     "what": "события, NYE",
+     "asof": "2026-11-24"
+    },
+    {
+     "url": "https://finnsbeachclub.com/promotions/",
+     "what": "акции",
+     "asof": "2026-11-27"
+    },
+    {
+     "url": "https://inivie.com/discover-bali/night-club-canggu",
+     "what": "бесплатный вход",
+     "asof": "2026-05-21"
+    },
+    {
+     "url": "https://whatsnewindonesia.com/bali/ultimate-guide/food-and-drink/best-ladies-night-deals-bali",
+     "what": "шоты для девушек",
+     "asof": "2026-01-03"
+    }
+   ],
+   "confidence": "high",
+   "notes": "Страница NYE nye2026.finnsbeachclub.com не открылась (нужно разрешение), лайнап и тарифы NYE не проверены."
+  },
+  "c185": {
+   "name": "Atlas Beach Club",
+   "status": "open",
+   "hours": "Ежедневно 10:00-00:00 (Tiqets); последний заказ 23:00",
+   "weekly": [
+    {
+     "day": "daily",
+     "time": "",
+     "title": "Шоу: кечак, огненные жонглёры, ходулисты",
+     "note": "Дни и время шоу не указаны"
+    }
+   ],
+   "promos": [],
+   "events": [
+    {
+     "date": "2026-12-31",
+     "title": "NYE: Quavo Live",
+     "note": "Главная сцена, ворота с 13:00, обратный отсчёт в полночь; 16+",
+     "price": "не найдено (продажа закрыта на Headout)"
+    }
+   ],
+   "entry": "Дейбеды/софы: 70% оплаты в счёт еды и напитков, 30% билет (для NYE). Обычные цены входа не найдены",
+   "sources": [
+    {
+     "url": "https://www.tiqets.com/en/bali-attractions-c267738/tickets-for-atlas-beach-club-p1091344",
+     "what": "часы, правила, шоу",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://atlasbeachfest.com/beach-club/",
+     "what": "NYE Quavo, зоны",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://www.headout.com/atlas-beach-club-tickets/new-year-eve-quavo-live-at-atlas-beach-club-e-55297/",
+     "what": "NYE детали",
+     "asof": "2026-11-30 (просмотр)"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Еженедельного расписания на официальном сайте нет; официальная страница новостей и цен не прочитана."
+  },
+  "c187": {
+   "name": "KU DE TA",
+   "status": "open",
+   "hours": "Ежедневно с 08:00 до позднего вечера",
+   "weekly": [
+    {
+     "day": "sun",
+     "time": "10:00",
+     "title": "Family Day: занятия для детей",
+     "note": "10:00-14:00 по правилам клуба (май 2025)"
+    }
+   ],
+   "promos": [
+    {
+     "title": "Christmas Comes Early",
+     "note": "Праздничное меню на ужин, Rp850,000 без налога и сервиса",
+     "when": "1-24 декабря, 18:00-23:00"
+    }
+   ],
+   "events": [
+    {
+     "date": "2026-12-01",
+     "title": "Christmas Comes Early",
+     "note": "Праздничный ужин ежедневно до 24 декабря",
+     "price": "Rp850,000++"
+    }
+   ],
+   "entry": "Вход свободный; у дейбедов мин. депозит (сумма не указана), столы без депозита после отсечки брони. С 18:00 smart casual",
+   "sources": [
+    {
+     "url": "https://kudeta.com/wp-content/uploads/2025/05/KDT_Terms-Conditions.pdf",
+     "what": "часы, правила, Family Day",
+     "asof": "2025-05"
+    },
+    {
+     "url": "https://www.tablecheck.com/kudeta/reserve/experience/festive-menu",
+     "what": "декабрьское меню",
+     "asof": "2026-11-30 (просмотр)"
+    }
+   ],
+   "confidence": "low",
+   "notes": "Еженедельные вечеринки и NYE 2026 не найдены. Правила клуба датированы маем 2025."
+  },
+  "c189": {
+   "name": "Savaya Bali",
+   "status": "open",
+   "hours": "пн-чт 13:00-22:00, пт 13:00-до закрытия, сб 15:00-до закрытия, вс 13:00-до закрытия (в FAQ есть второй вариант: пн-пт 13:00-до закрытия)",
+   "weekly": [
+    {
+     "day": "mon",
+     "time": "13:00",
+     "title": "Last Light: закатная вечеринка в Cube",
+     "note": "Бесплатно до 18:00 по гест-листу Discotech, после 18:00 сниженная цена"
+    },
+    {
+     "day": "sun",
+     "time": "13:00",
+     "title": "Воскресная дневная вечеринка",
+     "note": "По декабрьской афише воскресные события стартуют в 13:00"
+    },
+    {
+     "day": "sat",
+     "time": "15:00",
+     "title": "Субботний хедлайнер",
+     "note": "Пт и сб события стартуют в 15:00"
+    }
+   ],
+   "promos": [
+    {
+     "title": "Промокод DISCO",
+     "note": "Скидка 50,000 RP на билеты через Discotech, кроме праздников и спецсобытий",
+     "when": "понедельники"
+    }
+   ],
+   "events": [
+    {
+     "date": "2026-12-04",
+     "title": "Defected",
+     "note": "Sam Divine, TSHA, старт 15:00",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-05",
+     "title": "Mind Against",
+     "note": "Старт 15:00",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-06",
+     "title": "AMÉMÉ",
+     "note": "Старт 13:00",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-12",
+     "title": "CamelPhat",
+     "note": "Старт 15:00",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-13",
+     "title": "Liva K",
+     "note": "Старт 13:00",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-19",
+     "title": "Vintage Culture",
+     "note": "Старт 15:00",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-20",
+     "title": "Jackie Hollander",
+     "note": "Старт 13:00",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-27",
+     "title": "Jan Blomqvist (live)",
+     "note": "Начало NYE Week 27.12-03.01",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-30",
+     "title": "Rampa",
+     "note": "NYE Week",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-31",
+     "title": "Savaya NYE",
+     "note": "Sara Siu 21:00, Sarabi 22:30, Prospa 00-03, Carl Cox b2b Nic Fanciulli с 03:00 до рассвета",
+     "price": "GA Rp 5,000,000"
+    },
+    {
+     "date": "2027-01-01",
+     "title": "Meduza",
+     "note": "NYE Week",
+     "price": "не найдено"
+    }
+   ],
+   "entry": "Билеты только через Megatix; 21+, нужен паспорт; локер 150k IDR",
+   "sources": [
+    {
+     "url": "https://savaya.com/faq",
+     "what": "часы, правила",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://app.discotech.me/events/38289342-last-light-at-savaya",
+     "what": "Last Light по понедельникам",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://www.technoairlines.com/event/camelphat-savaya-2026-12-12",
+     "what": "декабрьская афиша",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://www.technoairlines.com/festival/savaya-bali-nye-uluwatu-indonesia-2026",
+     "what": "NYE таймтейбл и цена",
+     "asof": "2026-09"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Афиша декабря с агрегатора Techno Airlines, цены там не указаны. Лайнап NYE подтверждён Whats New Indonesia и Honeycombers (ноябрь 2026)."
+  },
+  "c206": {
+   "name": "La Favela",
+   "status": "open",
+   "hours": "С 19:00 до ~03:00-04:00, в выходные бывает дольше",
+   "weekly": [
+    {
+     "day": "tue",
+     "time": "20:30",
+     "title": "La Favela Live Band: сальса и бачата",
+     "note": "20:30-22:30, проверено в мае 2026"
+    }
+   ],
+   "promos": [],
+   "events": [
+    {
+     "date": "2026-12-31",
+     "title": "NYE в La Favela",
+     "note": "С 21:00, артисты не названы",
+     "price": "не найдено"
+    }
+   ],
+   "entry": "Девушки бесплатно; мужчины ~IDR 200k-250k с одним напитком после 21:00-22:00 (время в источнике расходится). Smart casual",
+   "sources": [
+    {
+     "url": "https://global-dance-finder-astro.pages.dev/venues/bali/la-favela/",
+     "what": "вторник, часы",
+     "asof": "2026-05-29"
+    },
+    {
+     "url": "https://www.baliholidaysecrets.com/la-favela-bali/",
+     "what": "вход, дресс-код",
+     "asof": "2025-11-24"
+    },
+    {
+     "url": "https://www.whatsnewindonesia.com/bali/best-places-celebrate-new-year-bali-best-parties-island",
+     "what": "NYE",
+     "asof": "2026-11-18"
+    }
+   ],
+   "confidence": "low",
+   "notes": "Официальный сайт не прочитан. Сведения о входе старше 6 месяцев."
+  },
+  "c210": {
+   "name": "Motel Mexicola",
+   "status": "open",
+   "hours": "вс-чт 11:00-01:00, пт-сб 11:00-01:30",
+   "weekly": [],
+   "promos": [
+    {
+     "title": "Happy hour",
+     "note": "Упоминается, время и условия не указаны",
+     "when": "не найдено"
+    }
+   ],
+   "events": [
+    {
+     "date": "2026-12-31",
+     "title": "Motel Mexicola - New Year's Eve 2026",
+     "note": "С 19:00, 5 часов безлимитной еды и напитков; Семиньяк, Чангу и Улувату",
+     "price": "от IDR 1,500,000++"
+    }
+   ],
+   "entry": "не найдено",
+   "sources": [
+    {
+     "url": "https://www.timeout.com/bali/nightlife/motel-mexicola",
+     "what": "часы",
+     "asof": "2025-05-28"
+    },
+    {
+     "url": "https://thehoneycombers.com/bali/event/motel-mexicola-new-years-eve-2026/",
+     "what": "NYE",
+     "asof": "2026-11-25"
+    }
+   ],
+   "confidence": "low",
+   "notes": "Еженедельная программа не найдена. Часы из обзора мая 2025."
+  },
+  "c212": {
+   "name": "Old Man's",
+   "status": "open",
+   "hours": "Обычно до полуночи-01:00 (общий ориентир, точных часов нет)",
+   "weekly": [
+    {
+     "day": "wed",
+     "time": "18:00",
+     "title": "Dirty Ol' Wednesday: турнир по бир-понгу",
+     "note": "Потом диджеи; вход в среду свободный"
+    },
+    {
+     "day": "thu",
+     "time": "22:00",
+     "title": "Вечеринка",
+     "note": "Примерно с 22:00 по гиду The Beat Bali"
+    }
+   ],
+   "promos": [
+    {
+     "title": "Свободный вход по средам",
+     "note": "По гиду Inivie, май 2026",
+     "when": "ср"
+    }
+   ],
+   "events": [
+    {
+     "date": "2026-12-31",
+     "title": "Dirty Ol' NYE",
+     "note": "Lalu, Dan Cook, Dynan, Blucks",
+     "price": "не найдено"
+    }
+   ],
+   "entry": "Свободный вход (по средам точно)",
+   "sources": [
+    {
+     "url": "https://thebeatbali.com/canggu/canggu-nightlife/",
+     "what": "среда, четверг",
+     "asof": "2026-10-01"
+    },
+    {
+     "url": "https://inivie.com/discover-bali/night-club-canggu",
+     "what": "свободный вход в среду",
+     "asof": "2026-05-21"
+    },
+    {
+     "url": "https://bali.live/events/dirty-ol-wednesday-at-old-mans",
+     "what": "время 18:00-01:00",
+     "asof": "2024-01-10"
+    },
+    {
+     "url": "https://bali.live/events/old-mans-13th-anniversary",
+     "what": "работает, годовщина",
+     "asof": "2026-08-12"
+    },
+    {
+     "url": "https://www.whatsnewindonesia.com/bali/best-places-celebrate-new-year-bali-best-parties-island",
+     "what": "NYE",
+     "asof": "2026-11-18"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Сайт oldmans.net не открылся (нужно разрешение). Время 18:00 для среды из листинга 2024 года."
+  },
+  "c213": {
+   "name": "Single Fin Bali",
+   "status": "open",
+   "hours": "пн, вт, чт, пт 08:00-22:00; сб 08:00-23:00; ср и вс 08:00-02:00",
+   "weekly": [
+    {
+     "day": "daily",
+     "time": "16:00",
+     "title": "Музыка: от хип-хопа до регги к закату",
+     "note": ""
+    },
+    {
+     "day": "wed",
+     "time": "",
+     "title": "Midweek Party с диджеями",
+     "note": "Работа до 02:00"
+    },
+    {
+     "day": "sun",
+     "time": "",
+     "title": "Sunday Sessions",
+     "note": "Главная вечеринка недели, работа до 02:00"
+    }
+   ],
+   "promos": [],
+   "events": [],
+   "entry": "ср и вс с 21:00 сбор IDR 150,000 с первым напитком (хаус-пур, Bintang или софт)",
+   "sources": [
+    {
+     "url": "https://www.singlefinbali.com/experiences/",
+     "what": "часы, музыка с 16:00",
+     "asof": "2024-08-01"
+    },
+    {
+     "url": "https://thebalipulse.pages.dev/venues/single-fin",
+     "what": "часы, сбор за вход",
+     "asof": "2026-11-17"
+    },
+    {
+     "url": "https://bali-home-immo.com/blog/living-in-bali/where-to-party-in-uluwatu-2026-a-day-by-day-nightlife-planner",
+     "what": "Midweek Party, Sunday Sessions",
+     "asof": "2025-07-15"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Офиц. сайт и Bali Pulse совпадают по часам. NYE 2026 не найден."
+  },
+  "c216": {
+   "name": "Rock Bar Bali",
+   "status": "open",
+   "hours": "16:00-24:00 ежедневно",
+   "weekly": [],
+   "promos": [],
+   "events": [],
+   "entry": "Мин. депозит для гостей извне (+21%): дейбед Rp1,000,000++ на 2; софа Rp4,500,000++ до 6; ужин Rp550,000++/чел; тапас и стойка Rp350,000++/чел",
+   "sources": [
+    {
+     "url": "https://www.ayana.com/bali/dining/rock-bar/details/",
+     "what": "часы, депозиты, дресс-код",
+     "asof": "2026-11-30 (просмотр)"
+    }
+   ],
+   "confidence": "high",
+   "notes": "Smart attire: без маек, серф-шортов и больших рюкзаков. Оплата только картой или QR. Программа и NYE не найдены."
+  },
+  "c186": {
+   "name": "Mrs Sippy Bali",
+   "status": "open",
+   "hours": "10:00-21:00 (обзор 2026)",
+   "weekly": [
+    {
+     "day": "sat",
+     "time": "14:00",
+     "title": "Saturday Pool Party",
+     "note": "Пример 27.06.2026: Hip Hop Edition 14:00-19:00; регулярность не подтверждена"
+    }
+   ],
+   "promos": [
+    {
+     "title": "Happy hour",
+     "note": "Коктейльные акции, условия меняются по дням",
+     "when": "обычно 16:00-18:00"
+    }
+   ],
+   "events": [],
+   "entry": "IDR 100,000 с человека, не засчитывается (TableCheck); полотенце +50,000; дейбеды и кабаны 750,000-3,000,000 IDR в счёт заказа",
+   "sources": [
+    {
+     "url": "https://www.tablecheck.com/mrs-sippy-bali-daybed/reserve",
+     "what": "сбор за вход",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://www.trvlogue.com/en/mrs-sippy-bali-review",
+     "what": "часы, дейбеды, happy hour",
+     "asof": "2026-10-07"
+    },
+    {
+     "url": "https://ra.co/events/2473950",
+     "what": "субботняя пул-пати",
+     "asof": "2026-06-27"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Сокращённые часы в среду (до 15:00 в карте) не подтверждены источниками."
+  },
+  "c188": {
+   "name": "Café del Mar Bali",
+   "status": "open",
+   "hours": "На сайте указано только «Sunday-Monday 11 AM to 8 PM», строка неполная",
+   "weekly": [],
+   "promos": [
+    {
+     "title": "Happy hour",
+     "note": "Упоминается без условий; в отзыве 2024 года 18:00-20:00",
+     "when": "не найдено"
+    }
+   ],
+   "events": [
+    {
+     "date": "2026-12-31",
+     "title": "New Year's Eve 2026",
+     "note": "Fredo, Tion Wayne, Steel Banglez, DJ Discretion; UK-рэп и хип-хоп",
+     "price": "не найдено"
+    }
+   ],
+   "entry": "не найдено (в старых отзывах day pass IDR 125,000-175,000)",
+   "sources": [
+    {
+     "url": "https://www.cafedelmarbali.co.id/whats-on",
+     "what": "NYE 2026, прошлые события",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://www.cafedelmarbali.co.id/canggu-nightlife",
+     "what": "часы",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://www.klook.com/activity/53940-cafe-del-mar-beach-club-day-pass-bali/",
+     "what": "day pass (отзывы)",
+     "asof": "не указано"
+    }
+   ],
+   "confidence": "low",
+   "notes": "Еженедельной программы на сайте нет, только крупные разовые события."
+  },
+  "c190": {
+   "name": "Sundays Beach Club",
+   "status": "open",
+   "hours": "07:30-22:00 ежедневно",
+   "weekly": [
+    {
+     "day": "daily",
+     "time": "09:00",
+     "title": "Sundays Wellness: утренние практики",
+     "note": "В Vela Spa"
+    },
+    {
+     "day": "daily",
+     "time": "17:00",
+     "title": "Живая музыка",
+     "note": "17:00-20:00"
+    },
+    {
+     "day": "daily",
+     "time": "18:30",
+     "title": "Закатный костёр",
+     "note": ""
+    },
+    {
+     "day": "wed",
+     "time": "18:00",
+     "title": "ASADO: барбекю на гриле",
+     "note": "Также по воскресеньям"
+    },
+    {
+     "day": "sun",
+     "time": "18:00",
+     "title": "ASADO: барбекю на гриле",
+     "note": ""
+    },
+    {
+     "day": "sat",
+     "time": "08:00",
+     "title": "Sunrise Yoga",
+     "note": ""
+    }
+   ],
+   "promos": [],
+   "events": [
+    {
+     "date": "2026-12-24",
+     "title": "Christmas Asado",
+     "note": "Старт 13:30",
+     "price": "не найдено"
+    },
+    {
+     "date": "2026-12-31",
+     "title": "NYE Beach Club Pass (early bird)",
+     "note": "White Beach Masquerade, с 16:00, живые шоу и фейерверк",
+     "price": "не найдено"
+    }
+   ],
+   "entry": "Daily Beach Pass на входе с 07:30, цена на сайте не указана",
+   "sources": [
+    {
+     "url": "https://www.sundaysbeachclub.com",
+     "what": "часы, программа",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://sundaysbeachclub.com/nye",
+     "what": "события декабря, NYE",
+     "asof": "2026-11-30 (просмотр)"
+    }
+   ],
+   "confidence": "high",
+   "notes": "Цены пасса и NYE не опубликованы на сайте."
+  },
+  "c191": {
+   "name": "Tropical Temptation",
+   "status": "open",
+   "hours": "не найдено",
+   "weekly": [
+    {
+     "day": "daily",
+     "time": "",
+     "title": "Живой диджей",
+     "note": ""
+    }
+   ],
+   "promos": [
+    {
+     "title": "Депозиты со скидкой (истекло)",
+     "note": "Софа: платишь 800K, получаешь 1M; дейбед 1.2M за 1.5M; барный стул 400K за 500K",
+     "when": "до марта 2026"
+    }
+   ],
+   "events": [],
+   "entry": "First drink charge IDR 150K (вход и напиток) по предложению до марта 2026; 18+",
+   "sources": [
+    {
+     "url": "https://ttbeach.club/home",
+     "what": "описание, ежедневный диджей",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://megatix.asia/events/sofa-lounge-pay-800k-for-1000k-value",
+     "what": "депозиты и вход",
+     "asof": "2025-06 - 2026-03"
+    }
+   ],
+   "confidence": "low",
+   "notes": "Часы, цены и события на официальной главной не читаются; акция Megatix уже истекла."
+  },
+  "c192": {
+   "name": "La Brisa Bali",
+   "status": "open",
+   "hours": "10:00-23:00",
+   "weekly": [
+    {
+     "day": "sun",
+     "time": "",
+     "title": "Sunday Market и Sunday Funday",
+     "note": "По гидам; на офиц. странице есть LYD Market без дней"
+    },
+    {
+     "day": "sat",
+     "time": "",
+     "title": "Тематические вечеринки с хаусом и техно",
+     "note": "Примерно раз в месяц; осенью 2026 почти каждую субботу"
+    }
+   ],
+   "promos": [],
+   "events": [
+    {
+     "date": "2026-12-31",
+     "title": "La Brisa New Year Eve",
+     "note": "Enzo Siragusa, Seb Zito, Marlie, GECO (в заголовке также Dialect); с 21:00",
+     "price": "не найдено (RA)"
+    }
+   ],
+   "entry": "не найдено",
+   "sources": [
+    {
+     "url": "https://labrisa-bali.com/events/",
+     "what": "часы, прошлые события",
+     "asof": "2026-11-09"
+    },
+    {
+     "url": "https://thebeatbali.com/canggu/canggu-nightlife/",
+     "what": "субботы",
+     "asof": "2026-10-01"
+    },
+    {
+     "url": "https://inivie.com/discover-bali/night-club-canggu",
+     "what": "воскресенья",
+     "asof": "2026-05-21"
+    },
+    {
+     "url": "https://www.technoairlines.com/event/la-brisa-new-year-eve-enzo-siragusa-seb-zito-marlie-geco-dia-la-brisa-2026-12-31",
+     "what": "NYE",
+     "asof": "2026-11-30 (просмотр)"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Последние события на сайте: 31.10.2026 Halloween с Young Marco. Время воскресного маркета не найдено."
+  },
+  "c193": {
+   "name": "The Lawn Canggu",
+   "status": "open",
+   "hours": "10:00-23:00 ежедневно (статья 2025)",
+   "weekly": [
+    {
+     "day": "fri",
+     "time": "19:00",
+     "title": "Пятничная вечеринка: 2 по цене 1",
+     "note": "Диско, хаус, R&B, хип-хоп. Время расходится: 19-22 (2026) и 20-22 (2025)"
+    },
+    {
+     "day": "sun",
+     "time": "",
+     "title": "Уборка пляжа с Eco Bali Recycling",
+     "note": "Время не указано"
+    }
+   ],
+   "promos": [
+    {
+     "title": "2 по цене 1 на коктейли",
+     "note": "Только по пятницам на выбранные напитки",
+     "when": "пт 19:00-22:00"
+    }
+   ],
+   "events": [],
+   "entry": "не найдено",
+   "sources": [
+    {
+     "url": "https://thebeatbali.com/canggu/canggu-nightlife/",
+     "what": "пятница 19-22",
+     "asof": "2026-10-01"
+    },
+    {
+     "url": "https://thehoneycombers.com/bali/the-lawn-canggu-beach-club/",
+     "what": "часы, пятница 20-22, воскресенье",
+     "asof": "2025-02-18"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Расхождение по времени пятничной акции. На Bali Buddies событий нет (июль 2026)."
+  },
+  "c195": {
+   "name": "Ulu Cliffhouse",
+   "status": "open",
+   "hours": "Клуб 08:00-22:00, бассейн 10:00-20:00, Ocean Deck по вечерам чт-сб",
+   "weekly": [
+    {
+     "day": "wed",
+     "time": "",
+     "title": "Барбекю у бассейна, 2 по цене 1 весь день",
+     "note": "DJ Laws on Earth (июнь 2026)"
+    },
+    {
+     "day": "thu",
+     "time": "",
+     "title": "Amour / Sauvage: электроника на Ocean Deck",
+     "note": "По данным сентября 2026"
+    },
+    {
+     "day": "fri",
+     "time": "16:00",
+     "title": "Пятница: напитки за полцены, вход свободный",
+     "note": "DJ Josh D с 16:00 (июнь 2026); в сентябре: Collective showcases"
+    },
+    {
+     "day": "sat",
+     "time": "",
+     "title": "Love on the Rocks / Off The Record у бассейна",
+     "note": "2 по цене 1 с 19 до 22 (июнь); в сентябре Cliffside Session на Ocean Deck"
+    },
+    {
+     "day": "sun",
+     "time": "11:00",
+     "title": "Sundays. Play All Day: бранч с морепродуктами",
+     "note": "11:00-18:00, вход свободный, детский клуб"
+    }
+   ],
+   "promos": [
+    {
+     "title": "Free flow по воскресеньям",
+     "note": "2.5 ч Bloody Mary и коктейли IDR 450K++, с вином и просекко IDR 750K++; 5 блюд IDR 420K++",
+     "when": "вс 11:00-18:00"
+    },
+    {
+     "title": "Полцены на пиво, коктейли, спиртное",
+     "note": "По данным июня 2026",
+     "when": "пт"
+    },
+    {
+     "title": "2 по цене 1 на коктейли",
+     "note": "ср весь день, сб 19:00-22:00 (июнь 2026)",
+     "when": "ср, сб"
+    }
+   ],
+   "events": [],
+   "entry": "Обычно вход свободный; на спецсобытиях билеты от IDR 250,000, стоячие столы 1,500,000, дейбеды 2,500,000-3,500,000 в счёт заказа",
+   "sources": [
+    {
+     "url": "https://luxnomade.com/restaurants/restaurant-guide-ulu-cliffhouse-balis-breathtaking-experience",
+     "what": "программа по дням",
+     "asof": "2026-06-23"
+    },
+    {
+     "url": "https://www.technoairlines.com/club/ulu-cliffhouse-bali",
+     "what": "часы, серии чт-сб, цены годовщины",
+     "asof": "2026-09-30"
+    },
+    {
+     "url": "https://thehoneycombers.com/bali/?p=156871",
+     "what": "воскресный бранч",
+     "asof": "не указано"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Два источника 2026 года расходятся по сериям пт и сб; приведены оба. NYE не найден."
+  },
+  "c201": {
+   "name": "El Kabron",
+   "status": "open",
+   "hours": "не найдено (диджеи с 11:00 до позднего вечера)",
+   "weekly": [
+    {
+     "day": "sat",
+     "time": "15:00",
+     "title": "Sunset Party of the Week",
+     "note": "Диджеи с 11:00 нон-стоп, живые выступления"
+    },
+    {
+     "day": "sun",
+     "time": "",
+     "title": "Sunday Day Party",
+     "note": ""
+    },
+    {
+     "day": "mon",
+     "time": "13:00",
+     "title": "Monday Sunset Party",
+     "note": "Листинг сентября 2025, регулярность не подтверждена"
+    }
+   ],
+   "promos": [],
+   "events": [
+    {
+     "date": "2026-12-31",
+     "title": "NYE Techno Flower Party",
+     "note": "Хедлайнер Henri PFR; двери с 15:00, закатное шоу, лучше до 17:00",
+     "price": "GA от IDR 1.400.000"
+    }
+   ],
+   "entry": "Обычный прайс-лист (elkabron.com/pricelist); дейбеды и VIP через WhatsApp",
+   "sources": [
+    {
+     "url": "https://elkabron.com/events/Saturday-Party-May-9",
+     "what": "суббота",
+     "asof": "2026-05 (год не указан)"
+    },
+    {
+     "url": "https://elkabron.com/nye",
+     "what": "NYE 2026, серии",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://thebeatbali.com/events/monday-sunset-party-at-el-kabron",
+     "what": "понедельник",
+     "asof": "2025-09-10"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Также есть серии White, Afro House, Hedonist Sunset Party и Pool Party без указания дней."
+  },
+  "c203": {
+   "name": "Atlas Super Club",
+   "status": "open",
+   "hours": "пт-вс 21:00-03:00, пн-чт закрыто (Tiqets); в карте указано ежедневно 22:00-04:00, расхождение",
+   "weekly": [
+    {
+     "day": "sat",
+     "time": "",
+     "title": "Регулярные вечеринки и спецсобытия",
+     "note": "Хаус, техно, хип-хоп, R&B, афро, амапиано с приглашёнными диджеями"
+    }
+   ],
+   "promos": [
+    {
+     "title": "Девушки бесплатно до 00:00",
+     "note": "Мужчины IDR 250,000 с первым напитком",
+     "when": "каждый день работы"
+    }
+   ],
+   "events": [],
+   "entry": "Мужчины IDR 250,000 (с напитком), девушки бесплатно до полуночи; билеты на события IDR 150,000-350,000",
+   "sources": [
+    {
+     "url": "https://www.tiqets.com/en/bali-attractions-c267738/tickets-for-bali-atlas-super-club-p1090837/",
+     "what": "дни работы",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://www.technoairlines.com/club/atlas-superclub-bali",
+     "what": "цены входа",
+     "asof": "2026-09-29"
+    },
+    {
+     "url": "https://thebeatbali.com/canggu/canggu-nightlife/",
+     "what": "субботы",
+     "asof": "2026-10-01"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Дни работы расходятся с данными карты. NYE отдельно не найден."
+  },
+  "c204": {
+   "name": "Vault Nightclub Bali",
+   "status": "open",
+   "hours": "Обычно до 03:00-05:00",
+   "weekly": [
+    {
+     "day": "fri",
+     "time": "22:00",
+     "title": "Krate: хип-хоп ночь",
+     "note": "Регулярная пятница; 21+ с ID"
+    },
+    {
+     "day": "sat",
+     "time": "",
+     "title": "Хип-хоп ночь",
+     "note": "По гиду The Beat Bali"
+    }
+   ],
+   "promos": [],
+   "events": [],
+   "entry": "Krate: IDR 200,000 (сентябрь 2026); дресс-код: без шлёпанцев, маек и спортивных шорт",
+   "sources": [
+    {
+     "url": "https://whatsnewindonesia.com/bali/ultimate-guide/bali-events-week-and-where-go",
+     "what": "Krate по пятницам, цена",
+     "asof": "2026-09-14"
+    },
+    {
+     "url": "https://thebeatbali.com/canggu/canggu-nightlife/",
+     "what": "пт и сб",
+     "asof": "2026-10-01"
+    },
+    {
+     "url": "https://inivie.com/discover-bali/night-club-canggu",
+     "what": "часы, дресс-код",
+     "asof": "2026-05-21"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Официальный сайт и NYE не найдены."
+  },
+  "c205": {
+   "name": "Sky Garden Bali",
+   "status": "open",
+   "hours": "Первый этаж с 09:00; клубы и руфтоп 21:00-03:00 (другой источник: до 04:00)",
+   "weekly": [],
+   "promos": [
+    {
+     "title": "Бесплатный вход 21:00-22:00",
+     "note": "После 22:00 мужчины IDR 150,000, девушки бесплатно всегда",
+     "when": "ежедневно"
+    },
+    {
+     "title": "Безлимит напитков",
+     "note": "IDR 200,000 до полуночи (с 20:00 по отзыву)",
+     "when": "ежедневно"
+    }
+   ],
+   "events": [],
+   "entry": "Мужчины IDR 150,000 после 22:00; девушки бесплатно",
+   "sources": [
+    {
+     "url": "https://thediscreetgentleman.pages.dev/countries/indonesia/bali/kuta-legian/sky-garden-bali",
+     "what": "вход, безлимит",
+     "asof": "2026-02"
+    },
+    {
+     "url": "https://nox-agency.com/bali/sky-garden",
+     "what": "часы 21-04",
+     "asof": "не указано"
+    }
+   ],
+   "confidence": "low",
+   "notes": "Только неофициальные агрегаторы; официальные страницы (linktr.ee/skygardenbali) не прочитаны."
+  },
+  "c214": {
+   "name": "Sand Bar",
+   "status": "unknown",
+   "hours": "Ежедневно примерно 12:00-03:00 (в описании до 04:00)",
+   "weekly": [
+    {
+     "day": "daily",
+     "time": "00:00",
+     "title": "Поздняя вечеринка: коммерческая музыка и хип-хоп",
+     "note": "Примерно с полуночи до утра"
+    }
+   ],
+   "promos": [],
+   "events": [],
+   "entry": "не найдено",
+   "sources": [
+    {
+     "url": "https://thebeatbali.com/canggu/canggu-nightlife/",
+     "what": "ночные вечеринки",
+     "asof": "2026-10-01"
+    },
+    {
+     "url": "https://wanderlog.com/place/details/373679/sand-bar",
+     "what": "часы",
+     "asof": "2025"
+    }
+   ],
+   "confidence": "low",
+   "notes": "Официальных страниц нет; работа подтверждается только гидом The Beat Bali (окт. 2026)."
+  },
+  "c221": {
+   "name": "Double-Six Rooftop",
+   "status": "open",
+   "hours": "17:00-23:00 ежедневно",
+   "weekly": [
+    {
+     "day": "daily",
+     "time": "",
+     "title": "Диджей по вечерам",
+     "note": ""
+    }
+   ],
+   "promos": [
+    {
+     "title": "Black Peaky Rooftop Packages",
+     "note": "Rp1,200,000 с налогом, состав не раскрыт",
+     "when": "ежедневно"
+    },
+    {
+     "title": "A Golden Christmas Above Seminyak",
+     "note": "Рождественское предложение, цена не указана",
+     "when": "вт, ср"
+    }
+   ],
+   "events": [
+    {
+     "date": "2026-12-31",
+     "title": "Chase The Last Sunset 2026",
+     "note": "Закат 17:00-20:30 (поды и сандеки IDR 3M-8M), отсчёт 21:00-01:00 (IDR 3M-12M); DJ, живая группа",
+     "price": "IDR 3M-12M за места"
+    }
+   ],
+   "entry": "Открыт для всех, вход через отдельный лифт; на NYE полная предоплата",
+   "sources": [
+    {
+     "url": "https://www.therooftopguide.com/rooftop-bars-in-bali/double-six-rooftop-bar.html",
+     "what": "часы",
+     "asof": "2026-04-07"
+    },
+    {
+     "url": "https://www.tablecheck.com/rooftop-sunset-bar/reserve/experience/sundown-session",
+     "what": "пакеты",
+     "asof": "2026-11-30 (просмотр)"
+    },
+    {
+     "url": "https://www.tablecheck.com/rooftop-sunset-bar/reserve/experience/chase-the-last-sunset",
+     "what": "NYE",
+     "asof": "2026-11-30 (просмотр)"
+    }
+   ],
+   "confidence": "medium",
+   "notes": "Дата NYE-пакета указана как четверг; 31.12.2026 как раз четверг."
+  },
+  "c223": {
+   "name": "Deus Ex Machina – Temple of Enthusiasm",
+   "status": "open",
+   "hours": "Ежедневно 08:00-22:00 (обзор 2025)",
+   "weekly": [
+    {
+     "day": "tue",
+     "time": "17:00",
+     "title": "Tacos n' Tattuesdays: тако и тату",
+     "note": "Тату примерно с 17:00"
+    },
+    {
+     "day": "thu",
+     "time": "",
+     "title": "Кино во дворе",
+     "note": ""
+    },
+    {
+     "day": "sun",
+     "time": "",
+     "title": "Sunday Session: живые группы",
+     "note": "Вечером"
+    }
+   ],
+   "promos": [
+    {
+     "title": "Коктейли кувшинами",
+     "note": "Упоминание в гиде FINNS, условия не указаны",
+     "when": "не найдено"
+    }
+   ],
+   "events": [],
+   "entry": "не найдено",
+   "sources": [
+    {
+     "url": "https://www.sunshineseeker.com/destinations/deus-ex-machina-temple-of-enthusiasm/",
+     "what": "часы, программа",
+     "asof": "2025-02-12"
+    },
+    {
+     "url": "https://finnsbeachclub.com/guides/live-music-canggu/",
+     "what": "Sunday Sessions",
+     "asof": "не указано"
+    },
+    {
+     "url": "https://finnsbeachclub.com/guides/canggu-nightlife-ultimate-guide/",
+     "what": "кувшины",
+     "asof": "2026-09-29"
+    }
+   ],
+   "confidence": "low",
+   "notes": "Свежего официального расписания нет; программа по обзору февраля 2025."
+  },
+  "c225": {
+   "name": "Night Rooster",
+   "status": "unknown",
+   "hours": "Ежедневно 17:00-00:00 (Time Out, дек. 2024); выходной в среду из карты не подтверждён",
+   "weekly": [],
+   "promos": [],
+   "events": [],
+   "entry": "не найдено",
+   "sources": [
+    {
+     "url": "https://www.timeout.com/bali/bars-and-pubs/night-rooster",
+     "what": "часы",
+     "asof": "2024-12-09"
+    }
+   ],
+   "confidence": "low",
+   "notes": "Бар Locavore NXT. Свежих данных 2026 года о работе не найдено; страница The World's 50 Best не открылась."
+  }
+ }
+}

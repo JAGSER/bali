@@ -218,6 +218,15 @@ h4{margin:16px 0 6px;font-size:15px;font-weight:900}
 #app:not(.compact) .side #btnLocate{background:var(--vio);border-radius:50%;border-top:0;margin-top:4px}
 #app:not(.compact) .side #btnLocate svg path{fill:#fff}
 @media (pointer:coarse){#app:not(.compact) #btnZoomIn,#app:not(.compact) #btnZoomOut{display:none}}
+
+/* программа и акции заведения */
+.vprog{margin:10px 0;padding:12px;border-radius:18px;background:#F6F2FB}
+.vprog h4{margin:0 0 2px;font-size:15px}.vprog .vchk{font-size:11px;font-weight:700;color:#7a708c;margin:0 0 8px}
+.vprog .vsec{margin:10px 0 4px;font:900 11px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a809c}
+.vrow{display:flex;gap:10px;padding:6px 0;border-top:1px solid rgba(34,22,58,.07);font-size:13px;line-height:1.25}.vrow:first-of-type{border-top:0}
+.vrow i{flex:0 0 62px;font-style:normal;font-weight:900;color:#7B2FF7;font-size:12px}.vrow b{display:block}.vrow span{display:block;color:#6b6180;font-size:12px;font-weight:700}
+.vrow.now{background:#fff;border-radius:12px;padding:8px;border-top:0;box-shadow:0 2px 8px rgba(34,22,58,.08)}
+.vwarn{font-size:12px;font-weight:700;color:#9a5b00;background:#FFF3D6;border-radius:10px;padding:6px 8px;margin:6px 0}
 /* раздел «Ещё» */
 .mgrp{margin:14px 0 6px;font:900 11px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a809c}
 .mlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -4315,6 +4324,27 @@ function closeSheet() {
   $('#sheet').hidden = true; App.sheet = null; if (Map2D.selected) { Map2D.selected = null; Map2D.dirty = true; }
 }
 
+// ===== Программа и акции известных заведений: отдельный файл venues.json, обновляется без пересборки карты =====
+const Venues = { d: null, checked: '' };
+Venues.load = function () { fetch('venues.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.venues) { Venues.d = j.venues; Venues.checked = j.checked || ''; } }).catch(() => {}); };
+Venues.block = function (p) { const v = Venues.d && Venues.d[p.id]; if (!v) return '';
+  const DN = { mon: 'Пн', tue: 'Вт', wed: 'Ср', thu: 'Чт', fri: 'Пт', sat: 'Сб', sun: 'Вс', daily: 'Каждый день' }, ORD = ['daily', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+  const n = baliNow(), today = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][n.dow], bd = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
+  const dm = d => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ''); return m ? +m[3] + ' ' + ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'][+m[2] - 1] : (d || ''); };
+  const row = (a, t, note, now) => `<div class="vrow${now ? ' now' : ''}"><i>${esc(a)}</i><div><b>${esc(t)}</b>${note ? `<span>${esc(note)}</span>` : ''}</div></div>`;
+  const wk = (v.weekly || []).slice().sort((a, b) => ORD.indexOf(a.day) - ORD.indexOf(b.day)), tod = wk.filter(w => w.day === today || w.day === 'daily');
+  const ev = (v.events || []).filter(e => !e.date || e.date >= bd).sort((a, b) => (a.date || '').localeCompare(b.date || '')).slice(0, 8);
+  const pr = v.promos || []; if (!wk.length && !pr.length && !ev.length && !v.entry) return '';
+  const src = (v.sources || [])[0], host = src && src.url ? src.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : '';
+  return `<div class="vprog"><h4>Программа и акции</h4><p class="vchk">Проверено по сети ${dm(Venues.checked)}${host ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(host)}</a>` : ''}</p>
+    ${v.status === 'unknown' ? '<div class="vwarn">Свежих подтверждений, что место работает, не нашлось. Уточните перед поездкой.</div>' : ''}${v.confidence === 'low' ? '<div class="vwarn">Сведения из старых или неофициальных источников, могли измениться.</div>' : ''}
+    ${tod.length ? `<div class="vsec">Сегодня</div>${tod.map(w => row(w.time || DN[w.day], w.title, w.note, true)).join('')}` : ''}
+    ${wk.length ? `<div class="vsec">По дням недели</div>${wk.map(w => row(DN[w.day] + (w.time ? ' ' + w.time : ''), w.title, w.note)).join('')}` : ''}
+    ${pr.length ? `<div class="vsec">Акции</div>${pr.map(x => row(x.when || 'Акция', x.title, x.note)).join('')}` : ''}
+    ${ev.length ? `<div class="vsec">Скоро</div>${ev.map(e => row(dm(e.date), e.title, [e.note, e.price && !/не найдено/i.test(e.price) ? e.price : ''].filter(Boolean).join(' · '))).join('')}` : ''}
+    ${v.entry ? `<div class="vsec">Вход</div><p style="margin:0;font-size:13px;font-weight:700">${esc(v.entry)}</p>` : ''}</div>`; };
+Venues.load();
+
 // ===== Карточка места =====
 const PICS = new Set(window.PICS || []);
 const cfile = f => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f.replace(/ /g, '_')) + '?width=640';
@@ -4395,6 +4425,7 @@ function openPlace(p) {
       ${p.p ? `<div><span>Стоимость</span><b>${esc(p.p)}</b></div>` : ''}
       ${p.lv ? `<div><span>Уровень</span><b>${esc(p.lv)}</b></div>` : ''}${p.se ? `<div><span>Сезон</span><b>${esc(p.se)}</b></div>` : ''}
     </div>
+    ${Venues.block(p)}
     ${p.s && p.s.length ? `<div class="svc">${p.s.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
     <div class="row-btns">
       <button class="btn primary" data-act="routeto" data-lat="${p.y}" data-lng="${p.x}" data-name="${esc(p.n)}">Маршрут</button>
