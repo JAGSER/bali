@@ -1861,6 +1861,8 @@ const Art = {
       list = list.filter(it => !ART_SKIP.has(it.n));
       // свои картинки известных заведений: отдельные файлы в venues/, список в venues/pics.json (имя lm_<id места>)
       let vp = []; const BV = B.replace(/artr\/$/, 'venues/'); try { const q = await fetch(BV + 'pics.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }); if (q.ok) vp = await q.json(); } catch (e) {}
+      // уточнённые места больших картинок достопримечательностей (пересчитаны по подробным дорогам и берегу): id места → [сдвиг x, сдвиг y, ширина в км]
+      try { const q = await fetch(BV + 'shift.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }); if (q.ok) { const sh = await q.json(); window.LMK = {}; for (const id in sh) { const v = sh[id]; if (Array.isArray(v) && v.length >= 3 && window.PSH) { window.PSH[id] = [+v[0] || 0, +v[1] || 0]; window.LMK[id] = +v[2] || 0; } } } } catch (e) {}
       for (const it of vp) { ART_W[it.n] = it.km || .1; if (it.dx !== undefined && window.PSH) window.PSH[it.n.slice(3)] = [it.dx, it.dy]; } // место без дорог и воды подобрано заранее
       await Art.load(list.map(it => rr[it.n] ? { ...it, rr: rr[it.n], src: sheetOf(rr[it.n][0]) } : ({ ...it, src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg) })).concat(vp.map(it => ({ n: it.n, g: it.n, w: it.w, h: it.h, f: 'r', rr: [0, 0, 0, it.w, it.h], src: BV + it.n + '.webp?v=' + (it.v || 1) })))); } catch (e) {}
   },
@@ -2733,13 +2735,15 @@ const layIsLm = (st, p) => p.r <= 2 && st.sL > 1.8 && !!Art.landmark(p);
 const laySort = (a, b) => a.r - b.r || (b.d ? 1 : 0) - (a.d ? 1 : 0);
 // одно место: значок (и картинка) там, где свободно; подпись — если влезает
 function layPlace(st, p, first) {
-  const sL = st.sL, gap = st.gap; const U = vu(p.X, p.Y) * sL, V = vv(p.X, p.Y) * sL;
+  const sL = st.sL, gap = st.gap; let U = vu(p.X, p.Y) * sL, V = vv(p.X, p.Y) * sL;
   const po = Art.loaded ? picOf(p) : null; const uniq = sL > 1.8 && po && po.img && po.img === Art.landmark(p) ? po.img : null; const pc = !uniq && sL > 3.5 && po && po.pc ? po.img : null; const lm = uniq || pc || (sL > 3.5 && po && po.img && !po.img._g ? po.img : null); const art = !lm && sL > 60 && po && po.img && po.img._g ? po.img : null;
   const dot = p.r >= 5 && sL < 700; const size = UIK * (p.r === 1 ? (sL < 5 ? 24 : 30) : p.r === 2 ? 26 : p.r === 3 ? 22 : dot ? 9 : p.r >= 5 ? 16 : 19);
   // размер картинки — в километрах на местности: масштабируется вместе с картой; слишком мелкую не рисуем (остаётся метка)
   const lmKm = (uniq || pc || lm || art) ? po.km : 0; let lmw = Math.min(700, lmKm * sL);
   if (lmw < 18) lmw = 0; const lmImg = lmw ? (lm || art) : null; const pcOn = !!(pc && lmw);
   const lmh = lmw ? lmw * lmImg._h / lmImg._w : 0;
+  // картинка места стоит со сдвигом от точки: место под неё и под подпись занимаем там, где они нарисованы, иначе подписи наезжают друг на друга
+  if (lmw) { let sh0 = lmShift({ p }); if (sh0 && sh0 !== 'wait') { U = vu(p.X + sh0[0], p.Y + sh0[1]) * sL; V = vv(p.X + sh0[0], p.Y + sh0[1]) * sL; } }
   const r = first ? [U - lmw * .3, V - lmh * .55, U + lmw * .3, V + 2] : [U - Math.max(size, lmw) / 2 - gap, V - lmh - size - gap, U + Math.max(size, lmw) / 2 + gap, V + gap];
   if (!st.free(r)) return null;
   let label = null; const wantLabel = (p.r === 1 && sL > 4.5) || (p.r === 2 && sL > 9) || (p.r === 3 && sL > 30) || (p.r === 4 && sL > 110) || (sL > 500 && !/^Pelinggih/i.test(p.n)); // домашние алтари с одинаковым названием не подписываем
@@ -2828,7 +2832,7 @@ function picOf(p) { if (!Art.loaded) return { img: null, km: 0, pending: true, t
   let img = lm || art; let km = uniq ? (ART_W[uniq._name] || (p.r <= 1 ? .3 : .22)) : pc ? .14 : lm === SPR.umbrella ? .02 : lm ? .11 : art ? artKm(art, .05) : 0;
   const key = !img ? '' : uniq ? (uniq._name || 'lm') : pc ? 'card' : art ? 'poi:' + (p._bg || art._g || 'bld') : 'sym:' + (img._name || 'x');
   const o = window.SZK && key ? SZK[key] : 0; if (o) km = key.startsWith('poi:') ? km * o / (GROUP_W[key.slice(4)] || .05) : o; // правка из редактора: для вида — во сколько раз, для одной картинки — размер
-  if (p._fk && art && img === art) km = p._fk; const sh = img && PSH_ON ? window.PSH[p.id] : null; if (sh && sh[2] === 1 && !(img && img._own) && !p._ad) img = null;
+  if (p._fk && art && img === art) km = p._fk; if (uniq && window.LMK && window.LMK[p.id]) km = window.LMK[p.id]; const sh = img && PSH_ON ? window.PSH[p.id] : null; if (sh && sh[2] === 1 && !(img && img._own) && !p._ad) img = null;
   if (sh && !sh[2] && !p._ad && img && img === art && Math.hypot(sh[0], sh[1]) > FAR_KM) img = null; // обычное здание не уезжает далеко от своей точки: ему ищется место рядом (Fit), иначе остаётся значок с названием // картинке не нашлось места без наложений — остаётся только значок
   return p._pic = { img, km, pc: !!pc, key, t: performance.now() }; }
 // картинки мест стоят в общей очереди глубины: ближние деревья, люди и машины их перекрывают, а они — дальние
@@ -3426,6 +3430,10 @@ GLB.markOff = function () { if (!GLB.ready || !Art.loaded) return; const off = G
     Layout.clear(); if (typeof GLP !== 'undefined') { for (const c of GLP.ch.values()) c._pt = 0; GLP._pb = 0; } } };
 // безымянный дом рядом с местом без своей картинки становится зданием этого места: у дома появляется название, у места — картинка
 GLB.adopt = function (off) { const M = Map2D; if (!M.pois) return 0; let n = 0;
+  if (!GLB.adL) { // места без картинки, чья точка в данных попала в море (пляжи, кафе у берега), ставим на ближайший берег; сёрф и дайвинг остаются на воде
+    for (const p of M.pois) { if (p.c === 'surf' || p.c === 'dive' || isLandF(p.X, p.Y) || picOf(p).img) continue; let hit = null;
+      for (let r = .02; r <= .4 && !hit; r += .02) for (let q = 0; q < 16; q++) { const a = q / 16 * 6.283, x = p.X + Math.cos(a) * r, y = p.Y + Math.sin(a) * r; if (isLandF(x, y) && isLandF(x + Math.cos(a) * .015, y + Math.sin(a) * .015)) { hit = [x + Math.cos(a) * .01, y + Math.sin(a) * .01]; break; } }
+      if (hit) { p.X = hit[0]; p.Y = hit[1]; p._pic = null; n++; } } }
   if (!GLB.adL) { GLB.adL = []; const own = new Uint8Array(GLB.n), R = .045; const cand = [];
     for (const p of M.pois) { if (p._ad) continue; const o = picOf(p); if (o.img || o.pending || !Art.building(p)) continue; cand.push(p); }
     cand.sort((a, b) => a.r - b.r);
