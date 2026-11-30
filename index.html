@@ -4516,6 +4516,11 @@ const Venues = { d: null, checked: '' };
 Venues.load = function () { fetch('venues.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.venues) { Venues.d = j.venues; Venues.checked = j.checked || ''; } }).catch(() => {});
   // фото мест со свободной лицензией: файлы photos/<id>_<k>.webp, список и авторы в venues/photos.json
   fetch('venues/photos.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; window.GAL = window.GAL || {}; window.PHC = {}; for (const id in j) { const v = j[id]; if (!v || !(v.n > 0) || window.GAL[id] || (window.PH2 || {})[id]) continue; window.GAL[id] = Math.min(6, v.n | 0); window.PHC[id] = Array.isArray(v.credits) ? v.credits : []; } }).catch(() => {}); };
+// акция с указанным месяцем и годом, которые уже прошли (или помеченная как истёкшая), в карточке не показывается
+Venues.MON = ['январ', 'феврал', 'март', 'апрел', 'ма[йя]', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
+Venues.past = function (x, bd) { const w = String(x.when || '') + ' ' + String(x.title || ''); if (/истек|истёк|завершен|завершён/i.test(w + ' ' + (x.note || ''))) return true;
+  const y = /(20\d\d)/.exec(w); if (!y) return false; let last = -1; Venues.MON.forEach((m, i) => { if (new RegExp(m, 'i').test(w)) last = Math.max(last, i); }); if (last < 0) return +y[1] < +bd.slice(0, 4);
+  return +y[1] * 12 + last < +bd.slice(0, 4) * 12 + (+bd.slice(5, 7) - 1); };
 Venues.block = function (p) { const v = Venues.d && Venues.d[p.id]; if (!v) return '';
   const DN = { mon: 'Пн', tue: 'Вт', wed: 'Ср', thu: 'Чт', fri: 'Пт', sat: 'Сб', sun: 'Вс', daily: 'Каждый день' }, ORD = ['daily', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
   const n = baliNow(), today = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'][n.dow], bd = new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
@@ -4523,7 +4528,7 @@ Venues.block = function (p) { const v = Venues.d && Venues.d[p.id]; if (!v) retu
   const row = (a, t, note, now) => `<div class="vrow${now ? ' now' : ''}"><i>${esc(a)}</i><div><b>${esc(t)}</b>${note ? `<span>${esc(note)}</span>` : ''}</div></div>`;
   const wk = (v.weekly || []).slice().sort((a, b) => ORD.indexOf(a.day) - ORD.indexOf(b.day)), tod = wk.filter(w => w.day === today || w.day === 'daily');
   const ev = (v.events || []).filter(e => !e.date || e.date >= bd).sort((a, b) => (a.date || '').localeCompare(b.date || '')).slice(0, 8);
-  const pr = v.promos || []; if (!wk.length && !pr.length && !ev.length && !v.entry) return '';
+  const pr = (v.promos || []).filter(x => !Venues.past(x, bd)); if (!wk.length && !pr.length && !ev.length && !v.entry) return '';
   const src = (v.sources || [])[0], host = src && src.url ? src.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : '';
   return `<div class="vprog"><h4>Программа и акции</h4><p class="vchk">Проверено по сети ${dm(Venues.checked)}${host ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(host)}</a>` : ''}</p>
     ${v.status === 'unknown' ? '<div class="vwarn">Свежих подтверждений, что место работает, не нашлось. Уточните перед поездкой.</div>' : ''}${v.confidence === 'low' ? '<div class="vwarn">Сведения из старых или неофициальных источников, могли измениться.</div>' : ''}
