@@ -217,7 +217,8 @@ h4{margin:16px 0 6px;font-size:15px;font-weight:900}
 #app:not(.compact) .side button.on{background:var(--vio);border-radius:50%;border-top-color:transparent}
 #app:not(.compact) .side #btnLocate{background:var(--vio);border-radius:50%;border-top:0;margin-top:4px}
 #app:not(.compact) .side #btnLocate svg path{fill:#fff}
-@media (pointer:coarse){#app:not(.compact) #btnZoomIn,#app:not(.compact) #btnZoomOut{display:none}}
+#app:not(.compact) .side{overflow:hidden}
+@media (pointer:coarse){#app:not(.compact) #btnZoomIn,#app:not(.compact) #btnZoomOut{display:none}#app:not(.compact) #btnZoomOut+button{border-top:0}}
 
 /* программа и акции заведения */
 .vprog{margin:10px 0;padding:12px;border-radius:18px;background:#F6F2FB}
@@ -1858,7 +1859,10 @@ const Art = {
       // листы с исходными картинками грузим один раз, каждая картинка вырезается из своего листа
       const sheets = {}; const sheetOf = i => sheets[i] || (sheets[i] = B + 'a' + i + '.webp?v=' + (window.ART_VER || ''));
       list = list.filter(it => !ART_SKIP.has(it.n));
-      await Art.load(list.map(it => rr[it.n] ? { ...it, rr: rr[it.n], src: sheetOf(rr[it.n][0]) } : ({ ...it, src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg) }))); } catch (e) {}
+      // свои картинки известных заведений: отдельные файлы в venues/, список в venues/pics.json (имя lm_<id места>)
+      let vp = []; const BV = B.replace(/artr\/$/, 'venues/'); try { const q = await fetch(BV + 'pics.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }); if (q.ok) vp = await q.json(); } catch (e) {}
+      for (const it of vp) ART_W[it.n] = it.km || .1;
+      await Art.load(list.map(it => rr[it.n] ? { ...it, rr: rr[it.n], src: sheetOf(rr[it.n][0]) } : ({ ...it, src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg) })).concat(vp.map(it => ({ n: it.n, g: it.n, w: it.w, h: it.h, f: 'r', rr: [0, 0, 0, it.w, it.h], src: BV + it.n + '.webp?v=' + (it.v || 1) })))); } catch (e) {}
   },
   // выбор картинок для вида вручную (редактор): SELK[вид] = [имена картинок]
   chosen(g) { const s = window.SELK && SELK[g]; if (!s || !s.length) return null; const a = s.map(n => Art.byName[n]).filter(Boolean); return a.length ? a : null; },
@@ -1867,6 +1871,7 @@ const Art = {
   // уникальные иллюстрации известных мест
   landmark(p) {
     if (p._lm !== undefined) return p._lm; if (!Art.loaded) return null;
+    const own = Art.byName['lm_' + p.id]; if (own) { own._own = 1; p._lm = own; return own; }
     const m = Place.lmAssign(); if (!m) return null; const key = m.get(p.id); let hit = null;
     if (key) { hit = Art.byName['lm_' + (LM_ALIAS[key] || key)] || null; const ch = Art.chosen('lm_' + key); if (ch) hit = ch[0]; }
     p._lm = hit; return hit;
@@ -1988,7 +1993,7 @@ const BIOME_SET = {
 };
 const FALLBACK = { tree_palm: 'palm', tree_palm3: 'palm', tree_round: 'tree', tree_mango: 'tree', tree_banyan: 'tree', tree_bamboo: 'tree2', tree_pine: 'tree2', tree_bush: 'tree', tree_banana: 'palm', tree_frangipani: 'tree', tree_bougain: 'tree' };
 const Decor = {
-  kind(d) { const set = BIOME_SET[d.b] || BIOME_SET.village; let r = (d.v % 1000) / 1000, acc = 0; for (const [k, w] of set) { acc += w; if (r <= acc) return k; } return set[0][0]; },
+  kind(d) { const set = BIOME_SET[d.b] || BIOME_SET.village; let r = (d.v % 1000) / 1000, acc = 0; for (const [k, w] of set) { acc += w; if (r <= acc) return k === 'bld_resortsmall' && typeof byWater === 'function' && !byWater(d.x, d.y) ? 'bld_villa' : k; } return set[0][0]; },
   draw(g, d, X, Y, s) {
     const k = d.k || (d.k = this.kind(d)); const isB = k.startsWith('bld_');
     if (isB && s < 18 && !d.gb) return; // дома видны ближе
@@ -2119,6 +2124,10 @@ const Rig = {
     }
     return o;
   },
+  // шея на картинке головы: самые нижние точки цвета кожи (волосы и шляпа могут свисать ниже подбородка, поэтому по нижнему краю картинки искать нельзя)
+  neck(P) { const H = P.head, fb = { x: H._w / 2, y: H._h }; try { const sk = Rig.skin(P); if (sk === null) return fb; const [, , im] = Rig.pix(H), d = im.data, W = im.width, HH = im.height, need = Math.max(2, W * .04); let yb = -1; const rows = [];
+      for (let y = HH - 1; y >= Math.floor(HH * .45); y--) { let n = 0, sx = 0; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i + 3] < 200) continue; const [h, s, l] = Rig.hsl(d[i], d[i + 1], d[i + 2]); let dh = Math.abs(h - sk); if (dh > 180) dh = 360 - dh; if (dh < 11 && s > .25 && l > .4 && l < .9) { n++; sx += x; } } rows[y] = [n, sx]; if (yb < 0 && n >= need) yb = y; if (yb >= 0 && y < yb - HH * .07) break; }
+      if (yb < 0) return fb; let n = 0, sx = 0; for (let y = yb; y >= Math.max(0, yb - Math.round(HH * .06)); y--) if (rows[y]) { n += rows[y][0]; sx += rows[y][1]; } return n ? { x: sx / n + .5, y: yb + 1 } : fb; } catch (e) { return fb; } },
   // точки крепления считаются по самим картинкам: плечо — верх руки, бедро — верх ноги, плечи и таз — по контуру торса
   span(q, f0, f1, widest) { const W = 40, H = Math.max(8, Math.round(W * q._h / q._w)); const cv = Rig._sc || (Rig._sc = document.createElement('canvas')); cv.width = W; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, W, H); c.drawImage(q, 0, 0, W, H);
     let d; try { d = c.getImageData(0, 0, W, H).data; } catch (e) { return { l: .2, r: .8 }; } let L = 0, R = 0, n = 0, best = -1;
@@ -2132,7 +2141,7 @@ const Rig = {
     const sh = Rig.span(P.torso, .05, .2, true), hp = Rig.span(P.torso, .72, .95, true);
     A.shL = sh.l * g.tW - g.tW / 2 + A.la.r * .75; A.shR = sh.r * g.tW - g.tW / 2 - A.ra.r * .75; A.shY = g.tH * .07 + Math.max(A.la.r, A.ra.r) * .8;
     // голова садится шеей на ворот: шея ищется по нижнему краю картинки головы, ворот по верхнему краю торса
-    const hn = Rig.span(P.head, .95, 1), tn = Rig.span(P.torso, 0, .05); A.hx = (hn.l + hn.r) / 2 * P.head._w; A.nx = Math.max(-g.tW * .12, Math.min(g.tW * .12, (tn.l + tn.r) / 2 * g.tW - g.tW / 2));
+    const nk = Rig.neck(P), ch = Rig.span(P.torso, .1, .45, true); A.hx = nk.x; A.hy = nk.y; A.nx = Math.max(-g.tW * .1, Math.min(g.tW * .1, (ch.l + ch.r) / 2 * g.tW - g.tW / 2));
     const hc = (hp.l + hp.r) / 2 * g.tW - g.tW / 2, sep = Math.max((hp.r - hp.l) * g.tW * .5, (A.ll.w + A.rl.w) / 2 * .92); A.hipL = hc - sep / 2; A.hipR = hc + sep / 2;
     return (P._an = A); },
   // st — состояние конкретного человека: плавная смена действий, своя фаза. Персонаж всегда лицом к зрителю, не зеркалится.
@@ -2157,7 +2166,7 @@ const Rig = {
     c.drawImage(P.torso, -g.tW / 2, tTop, g.tW, tH);
     if (o.sit >= .5) legs(); // сидя ноги вытянуты к зрителю — поверх торса
     limb(P.larm, A.la, A.shL, tTop + A.shY, o.la, o.las); limb(P.rarm, A.ra, A.shR, tTop + A.shY, o.ra, o.ras);
-    c.save(); c.translate(A.nx, tTop + P.head._h * .1); c.rotate(o.hd - o.roll * .5); c.drawImage(P.head, -A.hx, -P.head._h, P.head._w, P.head._h); c.restore();
+    c.save(); c.translate(A.nx, tTop + P.head._h * .06); c.rotate(o.hd - o.roll * .5); c.drawImage(P.head, -A.hx, -A.hy, P.head._w, P.head._h); c.restore();
     c.restore();
   },
   // цвет одежды: перекрашиваются только цветные точки не цвета кожи (кожа, белое, серое и чёрное остаются как есть)
@@ -2791,7 +2800,7 @@ function picOf(p) { if (!Art.loaded) return { img: null, km: 0, pending: true, t
   let img = lm || art; let km = uniq ? (ART_W[uniq._name] || (p.r <= 1 ? .3 : .22)) : pc ? .14 : lm === SPR.umbrella ? .02 : lm ? .11 : art ? artKm(art, .05) : 0;
   const key = !img ? '' : uniq ? (uniq._name || 'lm') : pc ? 'card' : art ? 'poi:' + (p._bg || art._g || 'bld') : 'sym:' + (img._name || 'x');
   const o = window.SZK && key ? SZK[key] : 0; if (o) km = key.startsWith('poi:') ? km * o / (GROUP_W[key.slice(4)] || .05) : o; // правка из редактора: для вида — во сколько раз, для одной картинки — размер
-  const sh = img && PSH_ON ? window.PSH[p.id] : null; if (sh && sh[2] === 1) img = null; // картинке не нашлось места без наложений — остаётся только значок
+  const sh = img && PSH_ON ? window.PSH[p.id] : null; if (sh && sh[2] === 1 && !(img && img._own)) img = null; // картинке не нашлось места без наложений — остаётся только значок
   return p._pic = { img, km, pc: !!pc, key, t: performance.now() }; }
 // картинки мест стоят в общей очереди глубины: ближние деревья, люди и машины их перекрывают, а они — дальние
 function queuePics(c) {
@@ -3360,7 +3369,9 @@ GLB.load = function () { if (GLB._ld) return; GLB._ld = 1;
     // мелкая сетка 100 м — для быстрых проверок «есть ли рядом дом»
     const g = new Map(); for (let i = 0; i < n; i++) { const key = Math.floor(X[i] * 10) * 100000 + Math.floor(Y[i] * 10); let a = g.get(key); if (!a) g.set(key, a = []); a.push(i); } GLB.g = g;
     Object.assign(GLB, { n, x: X, y: Y, k: K, v: V, ready: true }); GL.lastCam = ''; Map2D.dirty = true; }).catch(e => console.warn('здания не загрузились', e)); };
-GLB.kind = i => GLB.kinds[GLB.k[i]] || 'bld_house';
+// вилла на скале над морем уместна только у воды: в глубине острова вместо неё обычная вилла
+function byWater(x, y) { return nearWater(x, y, .06) || nearWater(x, y, .14); }
+GLB.kind = i => { const k = GLB.kinds[GLB.k[i]] || 'bld_house'; if (k !== 'bld_resortsmall') return k; const c = GLB._cw || (GLB._cw = new Uint8Array(GLB.n)); if (!c[i]) c[i] = byWater(GLB.x[i], GLB.y[i]) ? 1 : 2; return c[i] === 1 ? k : 'bld_villa'; };
 GLB.km = i => bldKm(GLB.kind(i));
 // здания в прямоугольнике (индексы, по возрастанию y внутри куска)
 GLB.near = function (x0, y0, x1, y1, fn) { if (!GLB.ready) return;
@@ -3488,10 +3499,12 @@ GLS.update = function (bb) { const M = Map2D, s = M.s, t = GLS.t(s), on = t < 1;
   if (GLS.step !== Night.step) { GLS.redraw = false; if (GLS.pendImgs) GLS.pendImgs.length = 0; GLS.draw(); } else if (GLS.redraw && !GLS._tm) { GLS.redraw = false; GLS.addDraw(); }
   const u = GLS.sh.uniforms; u.uScale = s; u.uMin = s < 4 ? 5 : s < 8 ? 6.5 : 8; u.uDens = glDens(s); u.uBA = s >= GLB.minS ? Math.min(1, (s - GLB.minS) / (FINE_S - GLB.minS)) : 0; u.uTA = 1 - t; u.uAl = 1;
   for (const m of GLS.layer.children) m.visible = false;
-  const C = GLS.C, lv = levelOf(s), budget = performance.now() + 4; let made = 0;
+  const C = GLS.C, lv = levelOf(s), budget = performance.now() + 4, tb = performance.now() + (GLS._shown ? 6 : 14); let miss = 0;
   for (let cx = Math.floor((bb[0] - .3) / C); cx <= Math.floor((bb[2] + .3) / C); cx++) for (let cy = Math.floor((bb[1] - .3) / C); cy <= Math.floor((bb[3] + .5) / C); cy++) { const key = cx + ',' + cy; if (!GLS.keys.has(key)) continue;
-    let m = GLS.ch.get(key); if (m === undefined) { if (GL.soft && !GLS.all) { GLS.later(); continue; } if (made++ > 2) { GL.pend = true; continue; } m = GLS.chunk(key); } if (!m) continue; m.visible = true;
-    if (!GLS.vis(m, s, lv, budget)) GL.pend = true; } };
+    let m = GLS.ch.get(key); if (m === undefined) { if (GL.soft && !GLS.all) { miss++; GLS.later(); continue; } if (performance.now() > tb) { miss++; GL.pend = true; continue; } m = GLS.chunk(key); } if (!m) continue; m.visible = true;
+    if (!GLS.vis(m, s, lv, budget)) GL.pend = true; }
+  // при входе деревья и дома не выскакивают кусками: готовятся скрытно и плавно проявляются все разом
+  if (!GLS._shown && !miss) GLS._shown = performance.now(); const fa = GLS._shown ? Math.min(1, (performance.now() - GLS._shown) / 450) : 0; u.uAl = fa; if (GLS._shown && fa < 1) GL.pend = true; };
 // ===== Подробный план: куски 1 км — деревья (органичный генератор) и дома одной сеткой, каждый кусок проявляется плавно =====
 const GLF = { ch: new Map(), layer: null, max: 140 };
 GLF.ready = (cx, cy) => GLB.ready && Art.loaded && GLS.ok && HiR.ready(cx - .06, cy - .06, cx + 1.06, cy + 1.06);
@@ -3749,13 +3762,19 @@ function activeFlights() {
 }
 
 // ----- движение по дорогам -----
-function roadsInView() { const M = Map2D; const bb = viewBBox(80); return M.roads.filter(r => r.k <= 3 && r.a.length >= 4 && !(r.bb[2] < bb[0] || r.bb[0] > bb[2] || r.bb[3] < bb[1] || r.bb[1] > bb[3])); }
+// вблизи на экране нарисованы подробные дороги: транспорт едет именно по ним, а не по упрощённой сети (иначе он оказывается на газоне рядом с дорогой)
+function roadsHiOn() { return Map2D.s >= HiR.S && HiR.list.size > 0; }
+function roadsInView() { const M = Map2D; const bb = viewBBox(80);
+  if (roadsHiOn() && HiR.ready(bb[0], bb[1], bb[2], bb[3])) { const inv = HiR.roads(bb[0], bb[1], bb[2], bb[3]).filter(r => r.k <= 6 && r.a.length >= 4 && !(r.bb[2] < bb[0] || r.bb[0] > bb[2] || r.bb[3] < bb[1] || r.bb[1] > bb[3])); let hr = inv.filter(r => r.k <= 5); if (hr.length < 3) hr = inv; for (const r of hr) r._hi = 1; if (hr.length) return hr; } // вблизи главных дорог в кадре может не быть: тогда едут и по улицам
+  return M.roads.filter(r => r.k <= 3 && r.a.length >= 4 && !(r.bb[2] < bb[0] || r.bb[0] > bb[2] || r.bb[3] < bb[1] || r.bb[1] > bb[3])); }
 // перекрёстки: концы дорог → продолжение по соседней дороге (без «челнока» туда-обратно)
 const RoadEnds = { g: null };
 function roadEnds() { if (RoadEnds.g) return RoadEnds.g; const g = RoadEnds.g = new Map(); const key = (x, y) => Math.round(x / .03) + ',' + Math.round(y / .03);
   for (const r of Map2D.roads) { if (r.k > 3 || r.a.length < 4) continue; const a = r.a; for (const [e, x, y] of [[0, a[0], a[1]], [1, a[a.length - 2], a[a.length - 1]]]) { const k = key(x, y); let l = g.get(k); if (!l) g.set(k, l = []); l.push({ r, e }); } }
   RoadEnds.key = key; return g; }
-function nextRoad(b, x, y) { const g = roadEnds(); const k0 = RoadEnds.key(x, y); const [kx, ky] = k0.split(',').map(Number); const c = [];
+function roadEndsHi() { if (RoadEnds.h && RoadEnds.hv === HiR.ver) return RoadEnds.h; roadEnds(); const g = RoadEnds.h = new Map(); RoadEnds.hv = HiR.ver; const key = RoadEnds.key;
+  for (const r of HiR.ids.values()) { if (r.k > 6 || r.a.length < 4) continue; r._hi = 1; const a = r.a; for (const [e, x, y] of [[0, a[0], a[1]], [1, a[a.length - 2], a[a.length - 1]]]) { const k = key(x, y); let l = g.get(k); if (!l) g.set(k, l = []); l.push({ r, e }); } } return g; }
+function nextRoad(b, x, y) { const g = b.road._hi ? roadEndsHi() : roadEnds(); const k0 = RoadEnds.key(x, y); const [kx, ky] = k0.split(',').map(Number); const c = [];
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = g.get((kx + i) + ',' + (ky + j)); if (l) for (const o of l) { if (o.r === b.road) continue; const a = o.r.a, ex = o.e ? a[a.length - 2] : a[0], ey = o.e ? a[a.length - 1] : a[1]; if (Math.hypot(ex - x, ey - y) < .006) c.push(o); } }
   if (!c.length) return false; const o = pick(c); b.road = o.r; const n = o.r.a.length / 2 - 1; if (o.e === 0) { b.dir = 1; b.si = 0; b.f = 0; } else { b.dir = -1; b.si = n - 1; b.f = 1; } return true; }
 function newBike(roads) {
@@ -3768,7 +3787,9 @@ function spawnAround() {
   if (ph * .95 < 4) { W.bikes = []; } else {
     const bb = viewBBox(140); const inBB = (x, y) => x > bb[0] && x < bb[2] && y > bb[1] && y < bb[3];
     // машины и байки: держим тех, кто рядом с экраном, новых добавляем плавно (по одному за кадр)
-    W.bikes = W.bikes.filter(b => { if (b.dead) return false; const a = b.road.a; return inBB(a[b.si * 2], a[b.si * 2 + 1]); });
+    // убираем по настоящему положению машины, а не по началу её отрезка (на длинном отрезке машина пропадала прямо на экране); при смене сети дорог старые машины уходят
+    const wantHi = roadsHiOn() && (W._roads || []).some(r => r._hi);
+    W.bikes = W.bikes.filter(b => { if (b.dead) return false; if (!!b.road._hi !== wantHi && (W._roads || []).length) return false; const a = b.road.a; return b._x !== undefined ? inBB(b._x, b._y) : inBB(a[b.si * 2], a[b.si * 2 + 1]); });
     const target = Math.min(M.s > 1500 ? 14 : 22, 8 + Math.floor(M.s / 80));
     if (W.bikes.length < target && (!W._roadsT || performance.now() - W._roadsT > 500)) { W._roads = roadsInView(); W._roadsT = performance.now(); }
     if (W.bikes.length < target && W._roads && W._roads.length) W.bikes.push(newBike(W._roads)); }
