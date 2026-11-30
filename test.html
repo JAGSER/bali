@@ -2804,7 +2804,7 @@ const laySort = (a, b) => a.r - b.r || (b.d ? 1 : 0) - (a.d ? 1 : 0);
 function layPlace(st, p, first) {
   const sL = st.sL, gap = st.gap; let U = vu(p.X, p.Y) * sL, V = vv(p.X, p.Y) * sL;
   const po = Art.loaded ? picOf(p) : null; const uniq = sL > 1.8 && po && po.img && po.img === Art.landmark(p) ? po.img : null; const pc = !uniq && sL > 3.5 && po && po.pc ? po.img : null; const lm = uniq || pc || (sL > 3.5 && po && po.img && !po.img._g ? po.img : null); const art = !lm && sL > 60 && po && po.img && po.img._g ? po.img : null;
-  const dot = p.r >= 5 && sL < 700; const size = UIK * (p.r === 1 ? (sL < 5 ? 24 : 30) : p.r === 2 ? 26 : p.r === 3 ? 22 : dot ? 9 : p.r >= 5 ? 16 : 19);
+  const dot = p.r >= 5 && sL < 700 && !(Map2D.focusIds && Map2D.focusIds.size <= 60 && Map2D.focusIds.has(p.id)); // выделенные места (ближайшие прокаты, план дня) всегда значком, а не точкой const size = UIK * (p.r === 1 ? (sL < 5 ? 24 : 30) : p.r === 2 ? 26 : p.r === 3 ? 22 : dot ? 9 : p.r >= 5 ? 16 : 19);
   // размер картинки — в километрах на местности: масштабируется вместе с картой; слишком мелкую не рисуем (остаётся метка)
   const lmKm = (uniq || pc || lm || art) ? po.km : 0; let lmw = Math.min(700, lmKm * sL);
   if (lmw < 18) lmw = 0; const lmImg = lmw ? (lm || art) : null; const pcOn = !!(pc && lmw);
@@ -4475,7 +4475,7 @@ App.onViewChange = function () { };
 
 // ===== Поиск =====
 function doSearch(q) {
-  const box = $('#results'); q = q.trim().toLowerCase(); if (q.length < 2) { box.hidden = true; return; }
+  const box = $('#results'); q = q.trim().toLowerCase(); if (q.length < 2) { box.hidden = true; if (Map2D._sf) { Map2D._sf = 0; Map2D.focusIds = null; Map2D.dirty = true; } return; } // запрос стёрли — карта снова показывает всё
   const words = q.split(/\s+/); const res = []; const me0 = Map2D.me || null;
   for (const p of Map2D.pois) {
     const hay = (p.n + ' ' + (p.nr || '') + ' ' + (p.sub || '') + ' ' + (CATS[p.c] ? CATS[p.c].ru : '') + ' ' + (p.ar || '') + ' ' + (p.d || '')).toLowerCase();
@@ -4494,7 +4494,7 @@ function doSearch(q) {
   box.innerHTML = ((nameHit && !(evs.length && evs[0][0].title.toLowerCase().includes(q)) ? hRes + hDs + hEv : hDs + hEv + hRes)) || '<div class="res empty">Ничего не нашлось. Попробуйте по-английски или категорию: «кофе», «аптека», «серф».</div>';
   box.hidden = false;
   // подсветка найденного на карте
-  Map2D.focusIds = res.length && q.length >= 3 ? new Set(res.slice(0, 300).map(x => x[1].id)) : null; Map2D.dirty = true;
+  Map2D.focusIds = res.length && q.length >= 3 ? new Set(res.slice(0, 300).map(x => x[1].id)) : null; Map2D._sf = Map2D.focusIds ? 1 : 0; Map2D.dirty = true;
 }
 const fmtKm = k => k < 1 ? Math.round(k * 1000) + ' м' : (k < 10 ? k.toFixed(1) : Math.round(k)) + ' км';
 function openBadgeTxt(p) { const o = isOpenNow(p.h); return o === true ? ' · <em class="op">открыто</em>' : o === false ? ' · <em class="cl">закрыто</em>' : ''; }
