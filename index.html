@@ -1861,7 +1861,7 @@ const Art = {
       list = list.filter(it => !ART_SKIP.has(it.n));
       // свои картинки известных заведений: отдельные файлы в venues/, список в venues/pics.json (имя lm_<id места>)
       let vp = []; const BV = B.replace(/artr\/$/, 'venues/'); try { const q = await fetch(BV + 'pics.json?v=' + Math.floor(Date.now() / 36e5), { cache: 'no-cache' }); if (q.ok) vp = await q.json(); } catch (e) {}
-      for (const it of vp) ART_W[it.n] = it.km || .1;
+      for (const it of vp) { ART_W[it.n] = it.km || .1; if (it.dx !== undefined && window.PSH) window.PSH[it.n.slice(3)] = [it.dx, it.dy]; } // место без дорог и воды подобрано заранее
       await Art.load(list.map(it => rr[it.n] ? { ...it, rr: rr[it.n], src: sheetOf(rr[it.n][0]) } : ({ ...it, src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.svg) })).concat(vp.map(it => ({ n: it.n, g: it.n, w: it.w, h: it.h, f: 'r', rr: [0, 0, 0, it.w, it.h], src: BV + it.n + '.webp?v=' + (it.v || 1) })))); } catch (e) {}
   },
   // выбор картинок для вида вручную (редактор): SELK[вид] = [имена картинок]
@@ -3307,7 +3307,14 @@ GL.buildRoads = function () {
   const g = glLineGeom(glRoadSegs(Map2D.roads)); GL.lo = [glLineMesh(g, 0), glLineMesh(g, 1)]; GL.lo.forEach(m => GL.L.roadsLo.addChild(m));
 };
 // подробные дороги по кусочкам (подгружаются при приближении)
-GL.addRoadTile = function (key, roads) { if (!GL.on || GL.roadTiles.has(key)) return; const rs = roads.filter(r => !r._gl); rs.forEach(r => r._gl = 1); if (!rs.length) { GL.roadTiles.set(key, null); return; }
+// тротуар или дорожка, идущие вплотную вдоль улицы, на карте выглядят как вторая дорога, наложенная на первую: такие не рисуем
+function roadSide(r) { if (r._sd !== undefined) return r._sd; const a = r.a, C = RoadIdx.C; let tot = 0, near = 0;
+  for (let q = 2; q < a.length; q += 2) { const x1 = a[q - 2], y1 = a[q - 1], x2 = a[q], y2 = a[q + 1], L = Math.hypot(x2 - x1, y2 - y1); if (L < 1e-6) continue; const ang = Math.atan2(y2 - y1, x2 - x1), n = Math.max(1, Math.ceil(L / .015));
+    for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t, cx = Math.floor(x / C), cy = Math.floor(y / C); let hit = false; tot += L / n;
+      for (let u = -1; u <= 1 && !hit; u++) for (let v = -1; v <= 1 && !hit; v++) { const g = RoadIdx.g.get((cx + u) + ',' + (cy + v)); if (!g) continue; for (let w = 0; w < g.length; w += 5) { if (g[w + 4] >= 7) continue; const bx = g[w], by = g[w + 1], dx = g[w + 2] - bx, dy = g[w + 3] - by, L2 = dx * dx + dy * dy || 1e-12; let tt = ((x - bx) * dx + (y - by) * dy) / L2; tt = tt < 0 ? 0 : tt > 1 ? 1 : tt; if (Math.hypot(x - bx - dx * tt, y - by - dy * tt) > .008) continue; let da = Math.abs(ang - Math.atan2(dy, dx)) % Math.PI; da = Math.min(da, Math.PI - da); if (da < .4) { hit = true; break; } } }
+      if (hit) near += L / n; } }
+  return (r._sd = tot > 0 && near / tot >= .6); }
+GL.addRoadTile = function (key, roads) { if (!GL.on || GL.roadTiles.has(key)) return; const rs = roads.filter(r => !r._gl && !(r.k === 7 && roadSide(r))); rs.forEach(r => r._gl = 1); if (!rs.length) { GL.roadTiles.set(key, null); return; }
   const g = glLineGeom(glRoadSegs(rs)); const ms = [glLineMesh(g, 0), glLineMesh(g, 1)]; GL.L.roadsHiO.addChild(ms[0]); GL.L.roadsHiF.addChild(ms[1]); ms._born = performance.now(); ms.forEach(m => m.alpha = 0); GL.roadTiles.set(key, ms); GL.dirty = true; };
 // пробки: отрезки главных дорог, окрашенные по загрузке
 GL.buildTraffic = function () { GL.L.traffic.removeChildren().forEach(c => c.destroy()); GL.tr = null; GL.trafficKey = Math.floor(baliNow().min / 10) + '/' + Night.step + '/' + (App.showTraffic !== false);
