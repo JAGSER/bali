@@ -2919,21 +2919,24 @@ function coarseOk(d, s) { // крупный декор не стоит на ви
 function drawDecorDyn(c) {
   // деревья и дома нарисованы в основе карты; поверх людей/машин перерисовываем только те, что стоят прямо перед ними
   const M = Map2D; if (!decorDynOn()) return; const L = GL.on ? levelOf(M.s) : tileLevelOf(M.s), sL = GL.on ? M.s : scaleOf(L), k = M.s / sL;
-  const dyn = DQ.a.filter(e => e[2] !== undefined); if (!dyn.length) return;
+  let dyn = DQ.a.filter(e => e[2] !== undefined); if (!dyn.length) return; let next = [];
   const hp = personPx(M.s) * 1.6; const seen = new Set();
   const put = (d, X, Y) => { if (seen.has(d)) return; const kd = d.k || (d.k = Decor.kind(d)); const w = Math.max(12, (kd.startsWith('bld_') ? bldKm(kd) : treeKm(kd)) * M.s) * 1.25; const h = w * 1.5;
     for (const e of dyn) { if (e[0] >= Y) continue; const ew = (e[3] || hp) / 2, eh = e[4] || hp; if (e[2] + ew < X - w / 2 || e[2] - ew > X + w / 2 || e[0] < Y - h || e[0] - eh > Y) continue;
-      seen.add(d); DQ.add(Y, () => { if (k === 1) Decor.draw(c, d, X, Y, sL); else { c.save(); c.translate(X, Y); c.scale(k, k); Decor.draw(c, d, 0, 0, sL); c.restore(); } }); return; } };
+      seen.add(d); next.push([Y, null, X, w * .8, h * .8]); DQ.add(Y, () => { if (k === 1) Decor.draw(c, d, X, Y, sL); else { c.save(); c.translate(X, Y); c.scale(k, k); Decor.draw(c, d, 0, 0, sL); c.restore(); } }); return; } };
   // ищем только в клетках рядом с движущимися объектами
-  const fine = sL >= FINE_S, C = fine ? FINE.cell : .5, fr = Math.max(.2, Math.min(1, (sL - FINE_S) / 900 + .2)), dens = sL < 6 ? .12 : sL < 10 ? .25 : sL < 20 ? .5 : 1; const cells = new Set();
+  const fine = sL >= FINE_S, C = fine ? FINE.cell : .5, fr = Math.max(.2, Math.min(1, (sL - FINE_S) / 900 + .2)), dens = sL < 6 ? .12 : sL < 10 ? .25 : sL < 20 ? .5 : 1;
   // дерево или дом перекрывает идущего, если стоит южнее (ниже) него не дальше своей высоты: ищем до ~110 м вниз
   const rx = Math.min(.4, Math.max(.06, 60 / M.s)), ry0 = Math.min(.12, Math.max(.01, 18 / M.s)), ry1 = Math.min(.48, Math.max(.11, 72 / M.s));
+  // перерисованное дерево или дом не должны закрыть то, что стоит перед ними: повторяем поиск для только что добавленных, пока цепочка не кончится
+  for (let pass = 0; pass < 6 && dyn.length && seen.size < 500; pass++) { next = []; const cells = new Set();
   for (const e of dyn) { const [x, y] = w2(e[2], e[0]); for (let gx = Math.floor((x - rx) / C); gx <= Math.floor((x + rx) / C); gx++) for (let gy = Math.floor((y - ry0) / C); gy <= Math.floor((y + ry1) / C); gy++) cells.add(gx + ',' + gy); }
   for (const key of cells) { const [gx, gy] = key.split(',').map(Number);
     if (fine) { const fd = GL.on && typeof glDensF === 'function' ? glDensF(M.s) : 1; for (const d of fineCell(gx, gy)) { if (d.r > fd) continue; put(d, sx2(d.x, d.y), sy2(d.x, d.y)); } }
     else { const a = M.dgrid.get(key); if (a) for (const d of a) { if (d.r > dens) continue; if (!coarseOk(d, sL)) continue; put(d, sx2(d.x, d.y), sy2(d.x, d.y)); } } }
   // постоянные здания рядом с движущимися
   if (GLB.ready && M.s >= 120) for (const e of dyn) { const [x, y] = w2(e[2], e[0]); const r = Math.min(.25, rx); GLB.near(x - r, y - ry0, x + r, y + Math.min(.3, ry1), i => { if (GLB.off && GLB.off[i]) return; const d = GLB._o || (GLB._o = new Map()); let o = d.get(i); if (!o) { o = GLB.obj(i); d.set(i, o); if (d.size > 5000) d.clear(); } put(o, sx2(o.x, o.y), sy2(o.x, o.y)); }); }
+    dyn = next; }
 }
 // ===== Ночь и сумерки: цветокоррекция (умножение на сине-фиолетовый / тёплый закатный), а не чёрная плёнка; свет окон, фар, заведений и городов =====
 // огни городов издалека — чёткие точки (как огни с высоты), плотность по числу мест в квадрате 1 км
