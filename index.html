@@ -2515,6 +2515,8 @@ function hitTest(px, py) {
   const M = Map2D;
   for (let i = M.dynHits.length - 1; i >= 0; i--) { const h = M.dynHits[i]; if (Math.abs(px - h.x) < h.r && Math.abs(py - h.y) < h.r) return h; }
   let best = null, bd = 1e9; for (const h of M.hitList) { const d = Math.hypot(px - h.x, py - h.y); if (d < h.r + 6 * UIK && d < bd) { bd = d; best = h; } }
+  // картинка места видна, но без значка и подписи на этом масштабе: нажатие по самой картинке тоже открывает карточку (берём ближнюю к зрителю)
+  if (!best && typeof GLP !== 'undefined' && GL.on && GLP.sp.size) { let by = -1e9; for (const sp of GLP.sp.values()) { if (!sp.visible || sp.alpha < .3 || !sp.parent || !sp.parent.visible || !sp._p) continue; const lw = sp.width * M.s; if (lw < 16) continue; const lh = sp.height * M.s, X = sx2(sp.position.x, sp.position.y), Y = sy2(sp.position.x, sp.position.y); if (Math.abs(px - X) > lw * .42 || py > Y + 2 || py < Y - lh * .95 || Y <= by) continue; by = Y; best = { type: 'poi', p: sp._p, x: X, y: Y - lh / 2, r: lh / 2 }; } }
   return best;
 }
 // клик, который открыл карточку, не должен «проваливаться» в её кнопки
@@ -2812,7 +2814,8 @@ function drawOverlay(c, now) {
     const ic = Art.pin(p.c, sel ? it.size + 6 : it.size, sel); const S = it.pc || (it.nopin && !sel) || (it.dot && !sel) ? 0 : ic._s; const yy = Y - lh - S + 4;
     if (it.dot && !sel) { c.fillStyle = '#fff'; c.beginPath(); c.arc(X, Y - 3, 5 * UIK, 0, 7); c.fill(); c.fillStyle = CATS[p.c] ? CATS[p.c].col : '#888'; c.beginPath(); c.arc(X, Y - 3, 3.2 * UIK, 0, 7); c.fill(); }
     if (S) c.drawImage(ic, X - S / 2, yy, S, S); else if (sel) { c.strokeStyle = '#7B2FF7'; c.lineWidth = 4; c.beginPath(); c.arc(X, Y - lh + lw / 2, lw / 2, 0, 7); c.stroke(); }
-    M.hitList.push({ type: 'poi', p, x: X, y: (yy + S / 2 + Y) / 2, r: Math.max(S / 2, lh / 2, it.dot ? 10 : 14) });
+    M.hitList.push({ type: 'poi', p, x: X, y: (yy + S / 2 + Y) / 2, r: Math.max(S / 2, lh / 2, lw * .4, it.dot ? 10 : 14) });
+    if (it.sh && it.lm) M.hitList.push({ type: 'poi', p, x: it.X0, y: it.Y0, r: 12 }); // точка настоящего места на конце пунктира тоже открывает карточку
     if (it.label) drawTxt(c, it.label.t, it.label.f, '#22163A', 'rgba(255,255,255,.95)', 3.5, X, Y + 3 + 12 * UIK);
   }
   M.visiblePOI = vis;
