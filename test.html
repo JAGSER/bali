@@ -2516,7 +2516,7 @@ function initMap(geo, pois) {
 }
 
 function resize() {
-  Screen.size(); const M = Map2D; M.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  Screen.size(); const M = Map2D; M.dpr = Math.min(window.devicePixelRatio || 1, typeof Perf !== 'undefined' ? Perf.caps[Perf.lv][0] : 2.5);
   M.W = M.cv.clientWidth; M.H = M.cv.clientHeight;
   M.cv.width = M.W * M.dpr; M.cv.height = M.H * M.dpr;
   const long = M.rot ? M.H : M.W, short = M.rot ? M.W : M.H; M.minS = Math.min(long / 175, short / 120) * .9;
@@ -2977,8 +2977,25 @@ function drawTiles(c, now) {
   M.hadTiles = true;
 }
 
+// ===== Самонастройка качества: если кадры идут медленно, карта сама снижает чёткость картинки, а не тормозит =====
+const Perf = { lv: 0, ema: 16, bad: 0, good: 0, t0: performance.now(), lt: 0, up: 0, caps: [[2.5, 2], [1.6, 1.5], [1.25, 1.2], [1, 1]], auto: !navigator.webdriver, hud: /[?&]perf=1/.test(location.search) };
+try { const sv = JSON.parse(localStorage.getItem('bm_perf') || 'null'); if (sv && Date.now() - sv.t < 12 * 36e5 && sv.lv > 0 && sv.lv <= 3) Perf.lv = sv.lv; } catch (e) {}
+Perf.apply = function () { try { resize(); } catch (e) {}
+  try { if (GL.app) { const r = GL.app.renderer, v = Math.min(window.devicePixelRatio || 1, Perf.caps[Perf.lv][1]); if (r.resolution !== v) { r.resolution = v; r.resize(Map2D.W, Map2D.H); } if (GL.waves2) GL.waves2.visible = Perf.lv < 3; } } catch (e) {}
+  Map2D.dirty = true; if (typeof GL !== 'undefined') GL.dirty = true; try { localStorage.setItem('bm_perf', JSON.stringify({ lv: Perf.lv, t: Date.now() })); } catch (e) {} };
+Perf.tick = function (now) { const dt = now - Perf.lt; Perf.lt = now; if (dt <= 0 || dt > 500 || document.hidden) { Perf.bad = 0; return; } Perf.ema += (dt - Perf.ema) * .08;
+  if (Perf.hud) Perf.show(now); if (!Perf.auto || now - Perf.t0 < 9000) return; // первые секунды идёт загрузка, по ним не судим
+  if (!Perf._ap) { Perf._ap = 1; if (Perf.lv) Perf.apply(); }
+  if (Perf.ema > 30 && Perf.lv < 3) { Perf.good = 0; Perf.bad += dt; if (Perf.bad > 2500) { Perf.lv++; Perf.bad = 0; Perf.t0 = now - 5000; Perf.ema = 16; Perf.apply(); } }
+  else { Perf.bad = Math.max(0, Perf.bad - dt); if (Perf.lv > 0 && Perf.ema < 18.5 && Perf.up < 1) { Perf.good += dt; if (Perf.good > 25000) { Perf.good = 0; Perf.up++; Perf.lv--; Perf.t0 = now - 5000; Perf.apply(); } } else Perf.good = 0; } };
+// ?perf=1 — строка с цифрами для разбора тормозов
+Perf.show = function (now) { if (now - (Perf._ht || 0) < 500) return; Perf._ht = now; let el = document.getElementById('perfHud'); if (!el) { el = document.createElement('div'); el.id = 'perfHud'; el.style.cssText = 'position:fixed;left:6px;top:50%;z-index:99;background:rgba(0,0,0,.72);color:#fff;font:11px/1.35 monospace;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre'; document.body.appendChild(el); }
+  const M = Map2D, T = Perf.T || {}; let npx = 0, nn = 0; try { for (const e of Night.cache.values()) for (const c of e) if (c && c.width) { npx += c.width * c.height; nn++; } } catch (e) {}
+  el.textContent = 'fps ' + (1000 / Perf.ema).toFixed(0) + '  кадр ' + Perf.ema.toFixed(0) + ' мс  ур. ' + Perf.lv + '\nэкран ' + M.W + 'x' + M.H + ' dpr ' + (window.devicePixelRatio || 1).toFixed(2) + ' → ' + M.dpr.toFixed(2) + ' / gl ' + (GL.app ? GL.app.renderer.resolution : '-') + '\n' + String(GL.rn || '').slice(0, 44) + '\nночь ' + Night.step + '  ночных картинок ' + nn + ' (' + Math.round(npx / 1e6) + ' Мп)\nлюдей ' + (typeof Net !== 'undefined' ? Net.peers.size : 0) + '  картинок мест ' + (typeof GLP !== 'undefined' ? GLP.sp.size : 0) + '  s ' + M.s.toFixed(0) + (performance.memory ? '\nпамять ' + Math.round(performance.memory.usedJSHeapSize / 1e6) + ' МБ' : '') + '\nJS кадра: ' + Object.keys(T).map(k => k + ' ' + T[k].toFixed(1)).join('  '); };
+if (Perf.hud) { Perf.T = {}; const wrapT = (o, k, n) => { const f = o[k]; if (typeof f !== 'function') return; o[k] = function () { const t = performance.now(); try { return f.apply(this, arguments); } finally { const d = performance.now() - t; Perf.T[n] = (Perf.T[n] || 0) * .95 + d * .05; } }; };
+  setTimeout(() => { try { wrapT(GL, 'render', 'gl'); wrapT(World, 'draw', 'мир'); wrapT(App, 'drawPeople', 'люди'); wrapT(window, 'queuePics', 'карт'); wrapT(window, 'drawDecorDyn', 'декор'); wrapT(window, 'drawOverlay', 'метки'); wrapT(window, 'frame', 'всего'); } catch (e) {} }, 3000); }
 function frame(now) {
-  requestAnimationFrame(frame); // следующий кадр — заранее: случайная ошибка в кадре не останавливает карту
+  requestAnimationFrame(frame); Perf.tick(now); // следующий кадр — заранее: случайная ошибка в кадре не останавливает карту
   const M = Map2D; M._fr = (M._fr || 0) + 1;
   if (M.anim) { const a = M.anim; let q = Math.min(1, (now - a.t0) / a.dur); const e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
     M.s = Math.exp(Math.log(a.from.s) + (Math.log(a.to.s) - Math.log(a.from.s)) * e); M.cx = a.from.cx + (a.to.cx - a.from.cx) * e; M.cy = a.from.cy + (a.to.cy - a.from.cy) * e; if (q >= 1) M.anim = null; }
@@ -3462,7 +3479,9 @@ GLB.markOff = function () { if (!GLB.ready || !Art.loaded) return; const off = G
 // безымянный дом рядом с местом без своей картинки становится зданием этого места: у дома появляется название, у места — картинка
 GLB.adopt = function (off) { const M = Map2D; if (!M.pois) return 0; let n = 0;
   if (!GLB.adL) { // места без картинки, чья точка в данных попала в море (пляжи, кафе у берега), ставим на ближайший берег; сёрф и дайвинг остаются на воде
-    for (const p of M.pois) { if (p.c === 'surf' || p.c === 'dive' || isLandF(p.X, p.Y) || picOf(p).img) continue; let hit = null;
+    const inland = (x, y) => isLand(x, y) && isLand(x - .15, y) && isLand(x + .15, y) && isLand(x, y - .15) && isLand(x, y + .15); // грубая маска суши: вдали от берега точную (тяжёлую) не строим
+    for (const p of M.pois) { if (p.c === 'surf' || p.c === 'dive' || inland(p.X, p.Y) || isLandF(p.X, p.Y) || picOf(p).img) continue; let hit = null, near = false;
+      for (let q = 0; q < 8 && !near; q++) { const a = q / 8 * 6.283; near = isLandF(p.X + Math.cos(a) * .12, p.Y + Math.sin(a) * .12) || isLandF(p.X + Math.cos(a) * .3, p.Y + Math.sin(a) * .3); } if (!near) continue; // быстрая проба: берега рядом нет — не ищем
       for (let r = .02; r <= .4 && !hit; r += .02) for (let q = 0; q < 16; q++) { const a = q / 16 * 6.283, x = p.X + Math.cos(a) * r, y = p.Y + Math.sin(a) * r; if (isLandF(x, y) && isLandF(x + Math.cos(a) * .015, y + Math.sin(a) * .015)) { hit = [x + Math.cos(a) * .01, y + Math.sin(a) * .01]; break; } }
       if (hit) { p.X = hit[0]; p.Y = hit[1]; p._pic = null; n++; } } }
   if (!GLB.adL) { GLB.adL = []; const own = new Uint8Array(GLB.n), R = .045; const cand = [];
