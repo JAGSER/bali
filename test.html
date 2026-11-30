@@ -2804,7 +2804,7 @@ const laySort = (a, b) => a.r - b.r || (b.d ? 1 : 0) - (a.d ? 1 : 0);
 function layPlace(st, p, first) {
   const sL = st.sL, gap = st.gap; let U = vu(p.X, p.Y) * sL, V = vv(p.X, p.Y) * sL;
   const po = Art.loaded ? picOf(p) : null; const uniq = sL > 1.8 && po && po.img && po.img === Art.landmark(p) ? po.img : null; const pc = !uniq && sL > 3.5 && po && po.pc ? po.img : null; const lm = uniq || pc || (sL > 3.5 && po && po.img && !po.img._g ? po.img : null); const art = !lm && sL > 60 && po && po.img && po.img._g ? po.img : null;
-  const dot = p.r >= 5 && sL < 700 && !(Map2D.focusIds && Map2D.focusIds.size <= 60 && Map2D.focusIds.has(p.id)); // выделенные места (ближайшие прокаты, план дня) всегда значком, а не точкой const size = UIK * (p.r === 1 ? (sL < 5 ? 24 : 30) : p.r === 2 ? 26 : p.r === 3 ? 22 : dot ? 9 : p.r >= 5 ? 16 : 19);
+  const dot = p.r >= 5 && sL < 700 && !(Map2D.focusIds && Map2D.focusIds.size <= 60 && Map2D.focusIds.has(p.id)); /* выделенные места (ближайшие прокаты, план дня) всегда значком, а не точкой */ const size = UIK * (p.r === 1 ? (sL < 5 ? 24 : 30) : p.r === 2 ? 26 : p.r === 3 ? 22 : dot ? 9 : p.r >= 5 ? 16 : 19);
   // размер картинки — в километрах на местности: масштабируется вместе с картой; слишком мелкую не рисуем (остаётся метка)
   const lmKm = (uniq || pc || lm || art) ? po.km : 0; let lmw = Math.min(700, lmKm * sL);
   if (lmw < 18) lmw = 0; const lmImg = lmw ? (lm || art) : null; const pcOn = !!(pc && lmw);
